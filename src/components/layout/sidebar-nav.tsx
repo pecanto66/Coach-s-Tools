@@ -36,14 +36,17 @@ export function SidebarNav() {
         const isActive = pathname === item.href;
         return (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href} passHref legacyBehavior>
+            <Link href={item.href}>
               <SidebarMenuButton
                 isActive={isActive}
                 onClick={handleLinkClick}
                 tooltip={item.label}
+                asChild
               >
-                <item.icon />
-                <span>{item.label}</span>
+                <div>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </div>
               </SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
