@@ -8,14 +8,14 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
-import { Swords, GraduationCap, ClipboardUser, ClipboardList, Dumbbell, UserCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react';
+import { Swords, GraduationCap, Clipboard, ClipboardList, Dumbbell, UserCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react';
 import { useSidebar } from '@/components/ui/sidebar';
 
 const navItems = [
   { href: '/', label: 'Tableau de Bord', icon: LayoutDashboard },
   { href: '/tournoi', label: 'Tournoi', icon: Swords },
   { href: '/scolaire', label: 'Scolaire', icon: GraduationCap },
-  { href: '/fiche-info', label: 'Fiche Info', icon: ClipboardUser },
+  { href: '/fiche-info', label: 'Fiche Info', icon: Clipboard },
   { href: '/fiche-de-seance', label: 'Fiche de Séance', icon: ClipboardList },
   { href: '/exercice', label: 'Exercice', icon: Dumbbell },
   { href: '/fiche-de-presence', label: 'Fiche de Présence', icon: UserCheck },

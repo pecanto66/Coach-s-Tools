@@ -1,12 +1,12 @@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Swords, GraduationCap, ClipboardUser, ClipboardList, Dumbbell, UserCheck, ClipboardCheck } from 'lucide-react';
+import { Swords, GraduationCap, Clipboard, ClipboardList, Dumbbell, UserCheck, ClipboardCheck } from 'lucide-react';
 
 const tools = [
   { href: '/tournoi', label: 'Tournoi', icon: Swords, description: "Gérez vos tournois de A à Z." },
   { href: '/scolaire', label: 'Scolaire', icon: GraduationCap, description: "Suivez les résultats scolaires des joueurs." },
-  { href: '/fiche-info', label: 'Fiche Info', icon: ClipboardUser, description: "Fiches de renseignements individuelles." },
+  { href: '/fiche-info', label: 'Fiche Info', icon: Clipboard, description: "Fiches de renseignements individuelles." },
   { href: '/fiche-de-seance', label: 'Fiche de Séance', icon: ClipboardList, description: "Planifiez vos entraînements." },
   { href: '/exercice', label: 'Exercice', icon: Dumbbell, description: "Créez votre bibliothèque d'exercices." },
   { href: '/fiche-de-presence', label: 'Fiche de Présence', icon: UserCheck, description: "Notez la présence aux séances." },
