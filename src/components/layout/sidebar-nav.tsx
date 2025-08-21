@@ -36,19 +36,17 @@ export function SidebarNav() {
         const isActive = pathname === item.href;
         return (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href}>
-              <SidebarMenuButton
-                isActive={isActive}
-                onClick={handleLinkClick}
-                tooltip={item.label}
-                asChild
-              >
-                <div>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </div>
-              </SidebarMenuButton>
-            </Link>
+            <SidebarMenuButton
+              asChild
+              isActive={isActive}
+              onClick={handleLinkClick}
+              tooltip={item.label}
+            >
+              <Link href={item.href}>
+                <item.icon />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         );
       })}
