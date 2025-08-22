@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Download, Upload, Printer, RotateCw, Trash2, PlusCircle, ImagePlus, Edit } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import React from 'react';
 
 type SeancePart = {
   id: number;
@@ -111,7 +113,7 @@ export default function FicheDeSeancePage() {
                 {seanceParts.map((part, index) => {
                   const showHeader = index === 0 || seanceParts[index - 1].type !== part.type;
                   return (
-                    <>
+                    <React.Fragment key={part.id}>
                       {showHeader && (
                         <TableRow className="bg-muted/50">
                           <TableCell colSpan={6} className="font-bold">
@@ -124,7 +126,7 @@ export default function FicheDeSeancePage() {
                           </TableCell>
                         </TableRow>
                       )}
-                      <TableRow key={part.id}>
+                      <TableRow>
                         <TableCell className="font-medium align-top pt-4">
                            {part.type === 'PARTIE PRINCIPALE' && (
                             <div className="flex items-center gap-2">
@@ -162,7 +164,7 @@ export default function FicheDeSeancePage() {
                           </Button>
                         </TableCell>
                       </TableRow>
-                    </>
+                    </React.Fragment>
                   )
                 })}
               </TableBody>
