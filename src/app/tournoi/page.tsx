@@ -1,7 +1,10 @@
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Swords } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 
 export default function TournoiPage() {
   return (
@@ -22,11 +25,19 @@ export default function TournoiPage() {
           <Button asChild>
             <Link href="/tournoi/creer">
               <PlusCircle className="mr-2 h-4 w-4" />
-              Créer un nouveau tournoi
+              Créer ou Gérer un Tournoi
             </Link>
           </Button>
         </CardContent>
       </Card>
+
+       <Alert>
+          <Info className="h-4 w-4" />
+          <AlertTitle>Données sauvegardées localement</AlertTitle>
+          <AlertDescription>
+            Toutes les données de votre tournoi sont sauvegardées dans votre navigateur. Pensez à utiliser le bouton "Exporter" dans l'outil de création pour sauvegarder votre travail dans un fichier.
+          </AlertDescription>
+        </Alert>
     </div>
   );
 }

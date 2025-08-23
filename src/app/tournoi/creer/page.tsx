@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, PlusCircle, Trophy, Crown } from 'lucide-react';
+import { Trash2, PlusCircle, Trophy, Crown, UserPlus, Download, Upload, RotateCw } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,10 +19,22 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
+// --- Types ---
+type Player = {
+  id: number;
+  name: string;
+  position: string;
+  goals: number;
+};
 
 type Team = {
   id: number;
   name: string;
+  players: Player[];
+  // Standing properties are calculated
   played: number;
   wins: number;
   draws: number;
@@ -48,18 +60,79 @@ type Group = {
   matches: Match[];
 };
 
-type PlayerScore = {
-  playerName: string;
-  goals: number;
+type TournamentData = {
+  groups: Group[];
 };
 
+const POSITIONS = [
+  "Gardien de but", "Arrière droit", "Arrière gauche", "Défenseur central", 
+  "Milieu défensif", "Milieu offensif", "Ailier droit", "Ailier gauche", "Attaquant central"
+];
+const GOALS_OPTIONS = Array.from({ length: 11 }, (_, i) => i); // 0-10
+
+// --- Component ---
 export default function CreerTournoiPage() {
   const { toast } = useToast();
   const [groups, setGroups] = useState<Group[]>([]);
   const [newGroupName, setNewGroupName] = useState('');
   const [newTeamNames, setNewTeamNames] = useState<{ [key: number]: string }>({});
-  const [bestScorer, setBestScorer] = useState<PlayerScore>({ playerName: '', goals: 0 });
+  const [newPlayer, setNewPlayer] = useState<{ [teamId: number]: { name: string; position: string } }>({});
 
+  // --- Data Management ---
+  const handleExport = () => {
+    const data: TournamentData = { groups };
+    const jsonString = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonString], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tournoi.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Succès", description: "Les données du tournoi ont été exportées." });
+  };
+
+  const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result;
+        if (typeof text !== 'string') {
+          throw new Error("Le fichier est invalide.");
+        }
+        const data: TournamentData = JSON.parse(text);
+        // Basic validation
+        if (data.groups && Array.isArray(data.groups)) {
+          setGroups(data.groups);
+          toast({ title: "Succès", description: "Les données du tournoi ont été importées." });
+        } else {
+          throw new Error("Format de données invalide.");
+        }
+      } catch (error) {
+        console.error("Import failed:", error);
+        toast({ variant: 'destructive', title: 'Erreur d\'importation', description: (error as Error).message });
+      } finally {
+        // Reset file input
+         if (event.target) {
+            event.target.value = '';
+        }
+      }
+    };
+    reader.readAsText(file);
+  };
+  
+  const handleReset = () => {
+    setGroups([]);
+    setNewGroupName('');
+    setNewTeamNames({});
+    setNewPlayer({});
+    toast({ title: "Réinitialisation", description: "Toutes les données du tournoi ont été effacées." });
+  };
+
+  // --- Group Management ---
   const addGroup = () => {
     if (newGroupName.trim() === '') {
       toast({ variant: 'destructive', title: 'Erreur', description: 'Le nom du groupe ne peut pas être vide.' });
@@ -79,6 +152,7 @@ export default function CreerTournoiPage() {
     setGroups(groups.filter((group) => group.id !== groupId));
   };
 
+  // --- Team Management ---
   const addTeam = (groupId: number) => {
     const teamName = newTeamNames[groupId]?.trim();
     if (!teamName) {
@@ -92,7 +166,7 @@ export default function CreerTournoiPage() {
           return group;
         }
         const newTeam: Team = {
-          id: Date.now(), name: teamName, played: 0, wins: 0, draws: 0, losses: 0,
+          id: Date.now(), name: teamName, players: [], played: 0, wins: 0, draws: 0, losses: 0,
           goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0
         };
         const updatedTeams = [...group.teams, newTeam];
@@ -116,7 +190,40 @@ export default function CreerTournoiPage() {
     });
     setGroups(updatedGroups);
   };
+  
+  // --- Player Management ---
+  const addPlayer = (groupId: number, teamId: number) => {
+    const playerInfo = newPlayer[teamId];
+    if (!playerInfo || !playerInfo.name.trim() || !playerInfo.position) {
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Le nom et la position du joueur sont requis.' });
+        return;
+    }
+    const updatedGroups = groups.map(group => {
+        if (group.id === groupId) {
+            const updatedTeams = group.teams.map(team => {
+                if (team.id === teamId) {
+                    const newPlayerEntry: Player = { id: Date.now(), name: playerInfo.name.trim(), position: playerInfo.position, goals: 0 };
+                    return { ...team, players: [...team.players, newPlayerEntry] };
+                }
+                return team;
+            });
+            return { ...group, teams: updatedTeams };
+        }
+        return group;
+    });
+    setGroups(updatedGroups);
+    setNewPlayer({ ...newPlayer, [teamId]: { name: '', position: '' } });
+  };
+  
+  const removePlayer = (groupId: number, teamId: number, playerId: number) => {
+      setGroups(groups.map(g => g.id === groupId ? { ...g, teams: g.teams.map(t => t.id === teamId ? {...t, players: t.players.filter(p => p.id !== playerId)} : t) } : g));
+  };
+  
+  const handlePlayerChange = (groupId: number, teamId: number, playerId: number, field: 'goals' | 'position', value: string | number) => {
+    setGroups(groups.map(g => g.id === groupId ? { ...g, teams: g.teams.map(t => t.id === teamId ? { ...t, players: t.players.map(p => p.id === playerId ? { ...p, [field]: value } : p) } : t) } : g));
+  };
 
+  // --- Match & Standings Logic ---
   const generateMatches = (teams: Team[]): Match[] => {
     const matches: Match[] = [];
     for (let i = 0; i < teams.length; i++) {
@@ -126,7 +233,7 @@ export default function CreerTournoiPage() {
     }
     return matches;
   };
-  
+
   const handleScoreChange = (groupId: number, matchId: number, team: 'score1' | 'score2', value: string) => {
     const score = value === '' ? null : parseInt(value, 10);
     const updatedGroups = groups.map(group => {
@@ -140,7 +247,7 @@ export default function CreerTournoiPage() {
     });
     setGroups(updatedGroups);
   };
-
+  
   const calculateStandings = (group: Group): Team[] => {
     let teams = group.teams.map(t => ({ ...t, played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0 }));
     
@@ -193,12 +300,52 @@ export default function CreerTournoiPage() {
     return standings;
   }, [groups]);
 
+  const getTopScorers = (players: Player[], count: number = 1) => {
+    return players
+      .filter(p => p.goals > 0)
+      .sort((a, b) => b.goals - a.goals)
+      .slice(0, count);
+  };
+  
+  const tournamentTopScorer = useMemo(() => {
+      const allPlayers = groups.flatMap(g => g.teams.flatMap(t => t.players));
+      return getTopScorers(allPlayers)[0];
+  }, [groups]);
+
 
   return (
     <div className="container mx-auto py-8 flex flex-col gap-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Création de Tournoi</h1>
-        <p className="text-muted-foreground">Ajoutez des groupes, des équipes et gérez les matchs.</p>
+      <div className="flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 className="text-3xl font-bold tracking-tight">Création de Tournoi</h1>
+            <p className="text-muted-foreground">Ajoutez des groupes, des équipes et gérez les matchs.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+            <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" />Exporter</Button>
+            <Button asChild variant="outline">
+                <label htmlFor="import-file" className="cursor-pointer">
+                    <Upload className="mr-2 h-4 w-4" />Importer
+                    <input type="file" id="import-file" accept=".json" className="sr-only" onChange={handleImport} />
+                </label>
+            </Button>
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" />Réinitialiser</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Réinitialiser toutes les données ?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Cette action est irréversible et effacera tous les groupes, équipes, joueurs et scores.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </div>
       </div>
       
       <Card>
@@ -217,135 +364,202 @@ export default function CreerTournoiPage() {
               </Button>
           </CardContent>
       </Card>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Crown className="text-yellow-500"/> Meilleur Buteur</CardTitle>
-          <CardDescription>Indiquez le joueur ayant marqué le plus de buts dans le tournoi.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-4 items-end">
-            <div className="flex-1">
-              <label htmlFor="scorer-name" className="text-sm font-medium">Nom du joueur</label>
-              <Input id="scorer-name" value={bestScorer.playerName} onChange={(e) => setBestScorer({...bestScorer, playerName: e.target.value})} placeholder="ex: Kylian Mbappé" />
-            </div>
-            <div className="w-32">
-              <label htmlFor="scorer-goals" className="text-sm font-medium">Buts</label>
-              <Input id="scorer-goals" type="number" value={bestScorer.goals} onChange={(e) => setBestScorer({...bestScorer, goals: parseInt(e.target.value) || 0})} placeholder="ex: 8" />
-            </div>
-        </CardContent>
-      </Card>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        {groups.map((group) => (
-          <Card key={group.id}>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div className="space-y-1">
-                <CardTitle className="flex items-center gap-2"><Trophy/> {group.name}</CardTitle>
-                <CardDescription>Gérez les équipes et les matchs du groupe.</CardDescription>
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Cette action est irréversible et supprimera le groupe "{group.name}" et toutes ses données.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Annuler</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => removeGroup(group.id)}>Supprimer</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+      {tournamentTopScorer && (
+        <Card className="border-yellow-500 border-2">
+            <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Crown className="text-yellow-500"/> Meilleur Buteur du Tournoi</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <h4 className="font-medium">Équipes</h4>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="Nom de l'équipe" 
-                    value={newTeamNames[group.id] || ''} 
-                    onChange={e => setNewTeamNames({...newTeamNames, [group.id]: e.target.value})}
-                    onKeyPress={(e) => e.key === 'Enter' && addTeam(group.id)}
-                  />
-                  <Button onClick={() => addTeam(group.id)}><PlusCircle className="h-4 w-4" /></Button>
-                </div>
-                <ul className="space-y-1 pl-4 list-disc">
-                  {group.teams.map(team => (
-                    <li key={team.id} className="flex items-center justify-between">
-                      <span>{team.name}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeTeam(group.id, team.id)}>
-                        <Trash2 className="h-3 w-3 text-destructive" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <CardContent>
+                <p className="text-xl">
+                    <span className="font-bold">{tournamentTopScorer.name}</span> avec <span className="font-bold">{tournamentTopScorer.goals}</span> buts
+                </p>
+            </CardContent>
+        </Card>
+      )}
 
-              {group.matches.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="font-medium">Matchs</h4>
-                  <div className="space-y-2">
-                    {group.matches.map(match => (
-                      <div key={match.id} className="flex items-center justify-between gap-2 p-2 rounded-md border">
-                        <span className="flex-1 text-right">{match.team1}</span>
-                        <Input type="number" className="w-16 h-8 text-center" value={match.score1 ?? ''} onChange={e => handleScoreChange(group.id, match.id, 'score1', e.target.value)} />
-                        <span>-</span>
-                        <Input type="number" className="w-16 h-8 text-center" value={match.score2 ?? ''} onChange={e => handleScoreChange(group.id, match.id, 'score2', e.target.value)} />
-                        <span className="flex-1 text-left">{match.team2}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              {group.teams.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="font-medium">Classement</h4>
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="p-2">#</TableHead>
-                          <TableHead className="p-2">Équipe</TableHead>
-                          <TableHead className="p-2 text-center">Pts</TableHead>
-                          <TableHead className="p-2 text-center">J</TableHead>
-                          <TableHead className="p-2 text-center">G</TableHead>
-                          <TableHead className="p-2 text-center">N</TableHead>
-                          <TableHead className="p-2 text-center">P</TableHead>
-                          <TableHead className="p-2 text-center">BP</TableHead>
-                          <TableHead className="p-2 text-center">BC</TableHead>
-                          <TableHead className="p-2 text-center">Diff</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                         {memoizedStandings[group.id]?.map((team, index) => (
-                           <TableRow key={team.id}>
-                              <TableCell className="p-2 font-medium">{index + 1}</TableCell>
-                              <TableCell className="p-2">{team.name}</TableCell>
-                              <TableCell className="p-2 text-center font-bold">{team.points}</TableCell>
-                              <TableCell className="p-2 text-center">{team.played}</TableCell>
-                              <TableCell className="p-2 text-center">{team.wins}</TableCell>
-                              <TableCell className="p-2 text-center">{team.draws}</TableCell>
-                              <TableCell className="p-2 text-center">{team.losses}</TableCell>
-                              <TableCell className="p-2 text-center">{team.goalsFor}</TableCell>
-                              <TableCell className="p-2 text-center">{team.goalsAgainst}</TableCell>
-                              <TableCell className="p-2 text-center">{team.goalDifference}</TableCell>
-                           </TableRow>
-                         ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              )}
+      <div className="grid gap-8 lg:grid-cols-1">
+        {groups.map((group) => {
+            const groupPlayers = group.teams.flatMap(t => t.players);
+            const groupTopScorer = getTopScorers(groupPlayers)[0];
+
+            return (
+            <Card key={group.id} className="overflow-hidden">
+                <CardHeader className="flex flex-row items-center justify-between bg-muted/50 p-4">
+                    <CardTitle className="flex items-center gap-3"><Trophy/> {group.name}</CardTitle>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                            Cette action est irréversible et supprimera le groupe "{group.name}" et toutes ses données.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => removeGroup(group.id)}>Supprimer</AlertDialogAction>
+                        </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardHeader>
+                <CardContent className="p-4 space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                        {/* --- Teams & Players Column --- */}
+                        <div className="space-y-4">
+                            <h4 className="font-bold text-lg">Équipes & Joueurs</h4>
+                            <div className="flex gap-2">
+                                <Input 
+                                    placeholder="Nom de l'équipe" 
+                                    value={newTeamNames[group.id] || ''} 
+                                    onChange={e => setNewTeamNames({...newTeamNames, [group.id]: e.target.value})}
+                                    onKeyPress={(e) => e.key === 'Enter' && addTeam(group.id)}
+                                />
+                                <Button onClick={() => addTeam(group.id)}><PlusCircle className="h-4 w-4" /></Button>
+                            </div>
+                            <Accordion type="multiple" className="w-full">
+                                {group.teams.map(team => (
+                                    <AccordionItem value={`team-${team.id}`} key={team.id}>
+                                        <AccordionTrigger className="font-medium hover:no-underline">
+                                            <div className="flex justify-between items-center w-full pr-2">
+                                                <span>{team.name}</span>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); removeTeam(group.id, team.id); }}>
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                            </div>
+                                        </AccordionTrigger>
+                                        <AccordionContent className="space-y-4 pl-2 pb-2">
+                                            {/* Add Player Form */}
+                                            <div className="flex gap-2 items-end p-2 border rounded-md">
+                                                <div className="flex-1">
+                                                    <label className="text-xs text-muted-foreground">Nom du joueur</label>
+                                                    <Input placeholder="Nom du joueur" value={newPlayer[team.id]?.name || ''} 
+                                                        onChange={(e) => setNewPlayer({...newPlayer, [team.id]: { ...newPlayer[team.id], name: e.target.value }})}
+                                                    />
+                                                </div>
+                                                <div className="flex-1">
+                                                    <label className="text-xs text-muted-foreground">Poste</label>
+                                                    <Select value={newPlayer[team.id]?.position || ''} onValueChange={(val) => setNewPlayer({...newPlayer, [team.id]: { ...newPlayer[team.id], position: val }})}>
+                                                        <SelectTrigger><SelectValue placeholder="Poste" /></SelectTrigger>
+                                                        <SelectContent>
+                                                            {POSITIONS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <Button size="sm" onClick={() => addPlayer(group.id, team.id)}><UserPlus className="h-4 w-4"/></Button>
+                                            </div>
+                                            {/* Player List */}
+                                            {team.players.map(player => (
+                                                <div key={player.id} className="flex items-center justify-between gap-2 p-2 rounded-md border">
+                                                    <div className="flex-1 font-medium">{player.name}</div>
+                                                    <div className="flex-1">
+                                                        <Select value={player.position} onValueChange={(val) => handlePlayerChange(group.id, team.id, player.id, 'position', val)}>
+                                                            <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                                                            <SelectContent>
+                                                                {POSITIONS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="w-24">
+                                                        <Select value={player.goals.toString()} onValueChange={(val) => handlePlayerChange(group.id, team.id, player.id, 'goals', parseInt(val))}>
+                                                          <SelectTrigger className="h-8"><SelectValue/></SelectTrigger>
+                                                          <SelectContent>
+                                                              {GOALS_OPTIONS.map(g => <SelectItem key={g} value={g.toString()}>{g} Buts</SelectItem>)}
+                                                          </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removePlayer(group.id, team.id, player.id)}>
+                                                        <Trash2 className="h-3 w-3 text-destructive" />
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                            {team.players.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">Aucun joueur ajouté.</p>}
+                                        </AccordionContent>
+                                    </AccordionItem>
+                                ))}
+                            </Accordion>
+                             {group.teams.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Aucune équipe ajoutée.</p>}
+                        </div>
+                        {/* --- Matches & Standings Column --- */}
+                        <div className="space-y-4">
+                            {group.matches.length > 0 && (
+                                <div className="space-y-2">
+                                <h4 className="font-bold text-lg">Matchs</h4>
+                                <div className="space-y-2">
+                                    {group.matches.map(match => (
+                                    <div key={match.id} className="flex items-center justify-between gap-2 p-2 rounded-md border">
+                                        <span className="flex-1 text-right font-medium">{match.team1}</span>
+                                        <Input type="number" min="0" className="w-16 h-8 text-center" value={match.score1 ?? ''} onChange={e => handleScoreChange(group.id, match.id, 'score1', e.target.value)} />
+                                        <span>-</span>
+                                        <Input type="number" min="0" className="w-16 h-8 text-center" value={match.score2 ?? ''} onChange={e => handleScoreChange(group.id, match.id, 'score2', e.target.value)} />
+                                        <span className="flex-1 text-left font-medium">{match.team2}</span>
+                                    </div>
+                                    ))}
+                                </div>
+                                </div>
+                            )}
+                            
+                            {group.teams.length > 0 && (
+                                <div className="space-y-2">
+                                <h4 className="font-bold text-lg">Classement</h4>
+                                <div className="overflow-x-auto rounded-md border">
+                                    <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                        <TableHead className="p-2 w-[20px]">#</TableHead>
+                                        <TableHead className="p-2">Équipe</TableHead>
+                                        <TableHead className="p-2 text-center">Pts</TableHead>
+                                        <TableHead className="p-2 text-center">J</TableHead>
+                                        <TableHead className="p-2 text-center">G</TableHead>
+                                        <TableHead className="p-2 text-center">N</TableHead>
+                                        <TableHead className="p-2 text-center">P</TableHead>
+                                        <TableHead className="p-2 text-center">BP</TableHead>
+                                        <TableHead className="p-2 text-center">BC</TableHead>
+                                        <TableHead className="p-2 text-center">Diff</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {memoizedStandings[group.id]?.map((team, index) => (
+                                        <TableRow key={team.id} className={index === 0 ? "bg-green-100 dark:bg-green-900/30" : ""}>
+                                            <TableCell className="p-2 font-medium">{index + 1}</TableCell>
+                                            <TableCell className="p-2 font-semibold">{team.name}</TableCell>
+                                            <TableCell className="p-2 text-center font-bold text-primary">{team.points}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.played}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.wins}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.draws}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.losses}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.goalsFor}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.goalsAgainst}</TableCell>
+                                            <TableCell className="p-2 text-center">{team.goalDifference}</TableCell>
+                                        </TableRow>
+                                        ))}
+                                    </TableBody>
+                                    </Table>
+                                </div>
+                                {groupTopScorer && (
+                                  <div className="pt-4">
+                                      <h5 className="font-bold flex items-center gap-2"><Crown className="text-yellow-500 h-4 w-4"/> Meilleur Buteur du Groupe</h5>
+                                      <p className="text-sm pl-6">{groupTopScorer.name} ({groupTopScorer.goals} buts)</p>
+                                  </div>
+                                )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+            )
+        })}
+      </div>
+       {groups.length === 0 && (
+          <Card>
+            <CardContent className="p-10 text-center text-muted-foreground">
+              <p>Commencez par ajouter un groupe pour démarrer votre tournoi.</p>
             </CardContent>
           </Card>
-        ))}
-      </div>
+      )}
     </div>
   );
 }
-
