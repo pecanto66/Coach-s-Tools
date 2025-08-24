@@ -257,7 +257,7 @@ export default function FicheInfoPage() {
                 <SelectValue placeholder="Sélectionnez un joueur..." />
               </SelectTrigger>
               <SelectContent>
-                {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
+                {filteredPlayers.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="flex gap-1">
@@ -381,3 +381,5 @@ export default function FicheInfoPage() {
     </>
   );
 }
+
+    

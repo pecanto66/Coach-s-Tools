@@ -48,9 +48,11 @@ export const usePlayerStore = create<PlayerState>()(
         {
             name: 'player-info-storage',
             storage: createJSONStorage(() => localStorage),
-            onRehydrateStorage: () => (state) => {
+            onRehydrateStorage: (state) => {
                 if (state) state.__hydrated = true;
             },
         }
     )
 );
+
+    
