@@ -282,14 +282,6 @@ export default function FicheInfoPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full md:w-[300px]"
             />
-            <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''} disabled={filteredPlayers.length === 0}>
-              <SelectTrigger className="w-full md:w-[300px] disabled:opacity-50 disabled:pointer-events-none">
-                <SelectValue placeholder="Sélectionnez un joueur..." />
-              </SelectTrigger>
-              <SelectContent>
-                {filteredPlayers.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
-              </SelectContent>
-            </Select>
             <div className="flex gap-1">
                 <Button variant="outline" size="icon" onClick={() => handleNavigation('prev')} disabled={players.length < 2}><ChevronLeft/></Button>
                 <Button variant="outline" size="icon" onClick={() => handleNavigation('next')} disabled={players.length < 2}><ChevronRight/></Button>
