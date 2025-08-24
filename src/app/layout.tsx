@@ -42,7 +42,7 @@ export default function RootLayout({
             </SidebarContent>
              <SidebarFooter>
                 <SidebarMenu>
-                    <SidebarTrigger asChild>
+                    <SidebarTrigger>
                         <Button variant="ghost" className="w-full justify-start">
                             <PanelLeftClose />
                             <span className="group-data-[state=expanded]:hidden">Développer</span>
