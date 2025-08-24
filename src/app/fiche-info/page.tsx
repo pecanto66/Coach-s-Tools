@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Upload, Save, UserPlus, Trash2, Edit, ChevronLeft, ChevronRight, Loader2, User } from "lucide-react";
+import { Download, Upload, Save, UserPlus, Trash2, Edit, ChevronLeft, ChevronRight, Loader2, User, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { usePlayerStore, Player } from '@/store/joueur-store';
@@ -53,6 +53,7 @@ export default function FicheInfoPage() {
   const { players, addPlayer, updatePlayer, removePlayer, setPlayers, __hydrated } = usePlayerStore();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
+  const [isResetting, setIsResetting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -190,6 +191,17 @@ export default function FicheInfoPage() {
     reader.readAsText(file);
   };
 
+  const handleResetData = () => {
+    setPlayers([]);
+    setSelectedPlayerId(null);
+    setIsResetting(false);
+    toast({
+      title: "Données réinitialisées",
+      description: "Toutes les fiches de joueurs ont été supprimées.",
+    });
+  };
+
+
   if (!__hydrated) {
     return (
       <div className="flex justify-center items-center h-full">
@@ -200,7 +212,7 @@ export default function FicheInfoPage() {
 
   return (
     <>
-    <AlertDialog open={!!playerToDelete} onOpenChange={(open) => !open && setPlayerToDelete(null)}>
+      <AlertDialog open={!!playerToDelete} onOpenChange={(open) => !open && setPlayerToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
@@ -211,6 +223,24 @@ export default function FicheInfoPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeletePlayer}>Supprimer</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={isResetting} onOpenChange={setIsResetting}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Réinitialiser toutes les données ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible et supprimera toutes les fiches de joueurs.
+              Pensez à exporter vos données si vous souhaitez les conserver.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={handleResetData}>
+              Confirmer la réinitialisation
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -247,6 +277,9 @@ export default function FicheInfoPage() {
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
+            <Button onClick={() => setIsResetting(true)} variant="destructive">
+              <RotateCw className="mr-2 h-4 w-4" /> Réinitialiser
+            </Button>
         </CardContent>
       </Card>
       
@@ -347,3 +380,5 @@ export default function FicheInfoPage() {
     </>
   );
 }
+
+    
