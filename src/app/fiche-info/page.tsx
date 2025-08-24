@@ -112,18 +112,22 @@ export default function FicheInfoPage() {
 
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
-    if (selectedPlayer) {
-      updatePlayer(selectedPlayer.id, { ...selectedPlayer, ...data });
-      toast({ title: "Joueur mis à jour", description: `Les informations de ${data.prenom} ${data.nom} ont été sauvegardées.` });
-    } else {
-      const newPlayer = { ...data, id: Date.now().toString() };
-      addPlayer(newPlayer);
-      toast({ title: "Joueur ajouté", description: `${data.prenom} ${data.nom} a été ajouté à la liste.` });
-      router.push('/liste-des-joueurs');
-      return; 
+    try {
+        if (selectedPlayer) {
+            updatePlayer(selectedPlayer.id, { ...selectedPlayer, ...data });
+            toast({ title: "Joueur mis à jour", description: `Les informations de ${data.prenom} ${data.nom} ont été sauvegardées.` });
+        } else {
+            const newPlayer = { ...data, id: Date.now().toString() };
+            addPlayer(newPlayer);
+            toast({ title: "Joueur ajouté", description: `${data.prenom} ${data.nom} a été ajouté à la liste.` });
+            router.push('/liste-des-joueurs');
+            return; 
+        }
+    } catch (error) {
+        toast({ variant: 'destructive', title: "Erreur", description: "Une erreur est survenue lors de la sauvegarde."})
+    } finally {
+        setIsSubmitting(false);
     }
-    await new Promise(res => setTimeout(res, 300));
-    setIsSubmitting(false);
   };
 
   const handleNavigation = (direction: 'prev' | 'next') => {
@@ -198,8 +202,9 @@ export default function FicheInfoPage() {
   const handleResetForm = () => {
     form.reset(defaultFormValues);
     setPhotoPreview(null);
+    setSelectedPlayerId(null);
     toast({
-      title: "Formulaire réinitialisé",
+      title: "Formulaire prêt",
       description: "Vous pouvez saisir les informations d'un nouveau joueur.",
     });
   };
@@ -241,7 +246,7 @@ export default function FicheInfoPage() {
           <div className="flex flex-wrap gap-2 items-center pt-2">
             <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue placeholder="Sélectionner..." />
+                <SelectValue placeholder="Sélectionner un joueur..." />
               </SelectTrigger>
               <SelectContent>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
@@ -254,7 +259,7 @@ export default function FicheInfoPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={() => setSelectedPlayerId(null)}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
+            <Button onClick={handleResetForm}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
@@ -347,11 +352,6 @@ export default function FicheInfoPage() {
                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (selectedPlayer ? <Edit className="mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />)}
                 {selectedPlayer ? 'Sauvegarder les modifications' : 'Enregistrer le joueur'}
               </Button>
-              {!selectedPlayer && (
-                 <Button type="button" variant="outline" onClick={handleResetForm}>
-                    <RotateCw className="mr-2 h-4 w-4" /> Réinitialiser
-                </Button>
-              )}
             </div>
             {selectedPlayer && (
               <Button type="button" variant="destructive" onClick={() => setPlayerToDelete(selectedPlayer)}>
@@ -365,5 +365,3 @@ export default function FicheInfoPage() {
     </>
   );
 }
-
-    
