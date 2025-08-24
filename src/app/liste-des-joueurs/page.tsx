@@ -5,8 +5,10 @@ import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePlayerStore } from '@/store/joueur-store';
-import { Loader2, User, Users } from "lucide-react";
+import { Loader2, User, Users, ArrowLeft } from "lucide-react";
 import Image from 'next/image';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function ListeDesJoueursPage() {
   const { players, __hydrated } = usePlayerStore();
@@ -21,9 +23,17 @@ export default function ListeDesJoueursPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Liste des Joueurs</h1>
-        <p className="text-muted-foreground">Consultez ici la liste complète de tous les joueurs enregistrés.</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Liste des Joueurs</h1>
+          <p className="text-muted-foreground">Consultez ici la liste complète de tous les joueurs enregistrés.</p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/fiche-info">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Retour à la Fiche Info
+          </Link>
+        </Button>
       </div>
 
       <Card>
@@ -92,5 +102,3 @@ export default function ListeDesJoueursPage() {
     </div>
   );
 }
-
-    
