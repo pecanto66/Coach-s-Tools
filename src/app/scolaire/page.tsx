@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useRef, ChangeEvent } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PlusCircle, MoreHorizontal, Pencil, Trash2, Loader2, TrendingUp, TrendingDown } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, Download, Upload, Printer } from "lucide-react";
 import Link from "next/link";
 import { useStudentStore, type Student } from '@/store/scolaire-store';
 import {
@@ -31,7 +31,7 @@ import Image from 'next/image';
 
 const ProgressionBadge = ({ value }: { value: string }) => {
     const numValue = Number(value);
-    if (isNaN(numValue)) return null;
+    if (isNaN(numValue) || value === '...') return null;
 
     const isPositive = numValue > 0;
     const isNegative = numValue < 0;
@@ -53,8 +53,9 @@ const ProgressionBadge = ({ value }: { value: string }) => {
 
 export default function ScolairePage() {
   const { toast } = useToast();
-  const { students, removeStudent, __hydrated } = useStudentStore();
+  const { students, removeStudent, setStudents, __hydrated } = useStudentStore();
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDelete = () => {
     if (studentToDelete) {
@@ -66,6 +67,58 @@ export default function ScolairePage() {
       setStudentToDelete(null);
     }
   };
+
+  const handleExport = () => {
+    if (students.length === 0) {
+        toast({ variant: 'destructive', title: "Aucune donnée", description: "Il n'y a aucun joueur à exporter." });
+        return;
+    }
+    const dataStr = JSON.stringify(students, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'suivi-scolaire.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Exportation réussie", description: "Les données des joueurs ont été exportées." });
+  };
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const text = e.target?.result;
+            if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
+            
+            const importedStudents = JSON.parse(text);
+            
+            // Basic validation
+            if (!Array.isArray(importedStudents)) throw new Error("Le fichier JSON doit contenir un tableau.");
+
+            setStudents(importedStudents);
+            toast({ title: "Importation réussie", description: `${importedStudents.length} joueurs ont été importés.`});
+
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
+        } finally {
+            if(event.target) event.target.value = '';
+        }
+    };
+    reader.readAsText(file);
+  };
+  
+  const handlePrint = () => {
+    window.print();
+  };
+
 
   if (!__hydrated) {
     return (
@@ -99,16 +152,20 @@ export default function ScolairePage() {
         </div>
 
         <div className="space-y-4">
-          <div className="flex justify-start">
+          <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href="/scolaire/ajouter">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Ajouter un joueur
               </Link>
             </Button>
+             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
+            <Button variant="outline" onClick={handleImportClick}><Upload className="mr-2 h-4 w-4" /> Importer</Button>
+            <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
+            <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimer</Button>
           </div>
 
-          <Card>
+          <Card className="printable-card">
             <CardHeader>
               <CardTitle>Liste des Joueurs</CardTitle>
               <CardDescription>
@@ -129,7 +186,7 @@ export default function ScolairePage() {
                       <TableHead className="text-center">Prog. T2-T3</TableHead>
                       <TableHead className="text-center">Prog. Générale</TableHead>
                       <TableHead className="text-center">Image</TableHead>
-                      <TableHead><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className="no-print"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -144,8 +201,8 @@ export default function ScolairePage() {
                           <TableCell className="text-center"><ProgressionBadge value={student.progressionT1T2} /></TableCell>
                           <TableCell className="text-center"><ProgressionBadge value={student.progressionT2T3} /></TableCell>
                           <TableCell className="text-center"><ProgressionBadge value={student.generalProgression} /></TableCell>
-                           <TableCell className="text-center">
-                            <div className="w-12 h-12 mx-auto rounded-full overflow-hidden relative border-2 border-muted">
+                           <TableCell className="text-center p-2">
+                            <div className="w-12 h-12 mx-auto rounded-full overflow-hidden relative border-2 border-muted bg-background">
                                 <Image 
                                     src={student.photo || 'https://placehold.co/80x80.png'} 
                                     alt={`Photo de ${student.name}`} 
@@ -155,7 +212,7 @@ export default function ScolairePage() {
                                 />
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right no-print">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" className="h-8 w-8 p-0">
@@ -189,7 +246,7 @@ export default function ScolairePage() {
               </div>
             </CardContent>
              {students.length > 0 && (
-              <CardFooter className="justify-center text-sm text-muted-foreground">
+              <CardFooter className="justify-center text-sm text-muted-foreground no-print">
                 Total de {students.length} enregistrement(s).
               </CardFooter>
             )}

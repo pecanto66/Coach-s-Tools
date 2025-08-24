@@ -16,6 +16,7 @@ export type Student = {
 type StudentState = {
     students: Student[];
     addStudent: (student: Student) => void;
+    setStudents: (students: Student[]) => void;
     updateStudent: (id: string, student: Partial<Student>) => void;
     removeStudent: (id: string) => void;
     getStudentById: (id: string) => Student | undefined;
@@ -28,6 +29,7 @@ export const useStudentStore = create<StudentState>()(
             students: [],
             __hydrated: false,
             addStudent: (student) => set((state) => ({ students: [...state.students, student] })),
+            setStudents: (students) => set({ students }),
             updateStudent: (id, updatedData) =>
                 set((state) => ({
                     students: state.students.map((student) =>
