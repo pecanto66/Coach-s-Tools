@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PlusCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Pencil, Trash2, Loader2, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
 import { useStudentStore, type Student } from '@/store/scolaire-store';
 import {
@@ -25,6 +25,30 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+
+const ProgressionBadge = ({ value }: { value: string }) => {
+    const numValue = Number(value);
+    if (isNaN(numValue)) return null;
+
+    const isPositive = numValue > 0;
+    const isNegative = numValue < 0;
+
+    return (
+        <Badge variant="outline" className={cn(
+            "font-semibold",
+            isPositive && "border-emerald-500 text-emerald-600",
+            isNegative && "border-red-500 text-red-600",
+        )}>
+            <div className="flex items-center gap-1">
+                {isPositive && <TrendingUp className="h-3.5 w-3.5" />}
+                {isNegative && <TrendingDown className="h-3.5 w-3.5" />}
+                <span>{numValue.toFixed(2)}%</span>
+            </div>
+        </Badge>
+    )
+}
 
 export default function ScolairePage() {
   const { toast } = useToast();
@@ -43,7 +67,11 @@ export default function ScolairePage() {
   };
 
   if (!__hydrated) {
-    return <p>Chargement des données scolaires...</p>;
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
@@ -87,59 +115,61 @@ export default function ScolairePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nom & Prénom</TableHead>
-                    <TableHead>Date de Naissance</TableHead>
-                    <TableHead className="text-center">Moyenne Générale</TableHead>
-                    <TableHead className="text-center">Progression T1-T2</TableHead>
-                    <TableHead className="text-center">Progression T2-T3</TableHead>
-                    <TableHead className="text-center">Progression Globale</TableHead>
-                    <TableHead><span className="sr-only">Actions</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.length > 0 ? (
-                    students.map((student) => (
-                      <TableRow key={student.id}>
-                        <TableCell className="font-medium">{student.name}</TableCell>
-                        <TableCell>{new Date(student.birthDate).toLocaleDateString('fr-FR')}</TableCell>
-                        <TableCell className="text-center">{student.generalAverage}</TableCell>
-                        <TableCell className="text-center">{student.progressionT1T2}%</TableCell>
-                        <TableCell className="text-center">{student.progressionT2T3}%</TableCell>
-                        <TableCell className="text-center">{student.generalProgression}%</TableCell>
-                        <TableCell className="text-right">
-                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Ouvrir le menu</span>
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem asChild>
-                                <Link href={`/scolaire/modifier/${student.id}`}>
-                                  <Pencil className="mr-2 h-4 w-4" /> Modifier
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setStudentToDelete(student)} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+              <div className="border rounded-md">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nom & Prénom</TableHead>
+                      <TableHead>Date de Naissance</TableHead>
+                      <TableHead className="text-center">Moyenne Générale</TableHead>
+                      <TableHead className="text-center">Prog. T1-T2</TableHead>
+                      <TableHead className="text-center">Prog. T2-T3</TableHead>
+                      <TableHead className="text-center">Prog. Globale</TableHead>
+                      <TableHead><span className="sr-only">Actions</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {students.length > 0 ? (
+                      students.map((student) => (
+                        <TableRow key={student.id}>
+                          <TableCell className="font-medium">{student.name}</TableCell>
+                          <TableCell>{new Date(student.birthDate).toLocaleDateString('fr-FR')}</TableCell>
+                          <TableCell className="text-center font-semibold">{student.generalAverage}</TableCell>
+                          <TableCell className="text-center"><ProgressionBadge value={student.progressionT1T2} /></TableCell>
+                          <TableCell className="text-center"><ProgressionBadge value={student.progressionT2T3} /></TableCell>
+                          <TableCell className="text-center"><ProgressionBadge value={student.generalProgression} /></TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <span className="sr-only">Ouvrir le menu</span>
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/scolaire/modifier/${student.id}`}>
+                                    <Pencil className="mr-2 h-4 w-4" /> Modifier
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setStudentToDelete(student)} className="text-destructive">
+                                  <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center">
+                          Aucun joueur enregistré.
                         </TableCell>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">
-                        Aucun joueur enregistré.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
              {students.length > 0 && (
               <CardFooter className="justify-center text-sm text-muted-foreground">

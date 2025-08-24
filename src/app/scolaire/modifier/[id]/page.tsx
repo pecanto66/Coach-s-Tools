@@ -12,9 +12,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Calculator, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Calculator, Loader2, Save, TrendingDown, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useStudentStore } from '@/store/scolaire-store';
+import { cn } from '@/lib/utils';
+
 
 const formSchema = z.object({
   name: z.string().min(1, "Le nom est requis."),
@@ -25,6 +27,29 @@ const formSchema = z.object({
 });
 
 type FormData = z.infer<typeof formSchema>;
+
+const ResultCard = ({ title, value, unit, progression }: { title: string; value: string; unit?: string, progression?: number }) => {
+  const isProgression = typeof progression !== 'undefined';
+  const isPositive = isProgression && progression > 0;
+  const isNegative = isProgression && progression < 0;
+
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <div className="flex items-baseline gap-2">
+          <p className="text-2xl font-bold">{value}{unit}</p>
+          {isProgression && (
+              <div className={cn("flex items-center gap-1 text-sm font-semibold", isPositive && "text-emerald-600", isNegative && "text-red-600")}>
+                  {isPositive && <TrendingUp className="h-4 w-4" />}
+                  {isNegative && <TrendingDown className="h-4 w-4" />}
+                  <span>{progression?.toFixed(2)}%</span>
+              </div>
+          )}
+        </div>
+    </div>
+  )
+};
+
 
 export default function EditStudentPage() {
   const router = useRouter();
@@ -139,27 +164,31 @@ export default function EditStudentPage() {
   };
   
   if (!__hydrated || !student) {
-    return <p>Chargement...</p>;
+    return (
+      <div className="flex justify-center items-center h-full">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-4">
-        <Button variant="outline" size="sm" asChild>
+    <div className="max-w-4xl mx-auto flex flex-col gap-8">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" asChild>
           <Link href="/scolaire">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour à la liste
+            <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
+        <div>
+           <h1 className="text-2xl font-bold tracking-tight">Modifier l'enregistrement</h1>
+          <p className="text-muted-foreground">Mise à jour de la fiche de {student.name}.</p>
+        </div>
       </div>
+      
 
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <Card>
-          <CardHeader>
-            <CardTitle>Modifier l'enregistrement de {student.name}</CardTitle>
-            <CardDescription>Mettez à jour les informations et les notes trimestrielles.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="pt-6 space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
                <div className="space-y-2">
                 <Label htmlFor="name">Nom & Prénom</Label>
@@ -173,8 +202,8 @@ export default function EditStudentPage() {
               </div>
             </div>
 
-            <div className="space-y-4 rounded-lg border p-4">
-              <h3 className="font-medium">Résultats Trimestriels</h3>
+            <div className="space-y-4 rounded-lg border bg-background p-4">
+              <h3 className="font-semibold text-lg">Résultats Trimestriels</h3>
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="trimestre1">1er Trimestre</Label>
@@ -199,33 +228,15 @@ export default function EditStudentPage() {
             </div>
             
             {results && (
-              <div className="space-y-6 rounded-lg border bg-muted/50 p-4">
-                <h3 className="font-medium">Nouveaux résultats calculés</h3>
-                <div className="grid md:grid-cols-3 gap-x-6 gap-y-4">
-                    <div>
-                        <p className="text-sm font-medium text-muted-foreground">Moyenne T1-T2</p>
-                        <p className="text-2xl font-bold">{results.averageT1T2}</p>
-                    </div>
-                    <div>
-                        <p className="text-sm font-medium text-muted-foreground">Moyenne T2-T3</p>
-                        <p className="text-2xl font-bold">{results.averageT2T3}</p>
-                    </div>
-                    <div>
-                        <p className="text-sm font-medium text-muted-foreground">Moyenne Générale</p>
-                        <p className="text-2xl font-bold">{results.generalAverage}</p>
-                    </div>
-                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Progression T1-T2</p>
-                        <p className="text-2xl font-bold">{results.progressionT1T2}%</p>
-                    </div>
-                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Progression T2-T3</p>
-                        <p className="text-2xl font-bold">{results.progressionT2T3}%</p>
-                    </div>
-                    <div>
-                        <p className="text-sm font-medium text-muted-foreground">Progression Globale</p>
-                        <p className="text-2xl font-bold">{results.generalProgression}%</p>
-                    </div>
+              <div className="space-y-4 rounded-lg border bg-background p-4">
+                <h3 className="font-semibold text-lg">Nouveaux résultats calculés</h3>
+                <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    <ResultCard title="Moyenne T1-T2" value={results.averageT1T2} />
+                    <ResultCard title="Moyenne T2-T3" value={results.averageT2T3} />
+                    <ResultCard title="Moyenne Générale" value={results.generalAverage} />
+                    <ResultCard title="Progression T1-T2" value="" unit="" progression={Number(results.progressionT1T2)} />
+                    <ResultCard title="Progression T2-T3" value="" unit="" progression={Number(results.progressionT2T3)} />
+                    <ResultCard title="Progression Globale" value="" unit="" progression={Number(results.generalProgression)} />
                 </div>
               </div>
             )}

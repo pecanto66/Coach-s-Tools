@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, PlusCircle, Trophy, Crown, UserPlus, Download, Upload, RotateCw } from 'lucide-react';
+import { Trash2, PlusCircle, Trophy, Crown, UserPlus, Download, Upload, RotateCw, Loader2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,7 +68,7 @@ const POSITIONS = [
   "Gardien de but", "Arrière droit", "Arrière gauche", "Défenseur central", 
   "Milieu défensif", "Milieu offensif", "Ailier droit", "Ailier gauche", "Attaquant central"
 ];
-const GOALS_OPTIONS = Array.from({ length: 11 }, (_, i) => i); // 0-10
+const GOALS_OPTIONS = Array.from({ length: 21 }, (_, i) => i); // 0-20
 
 // --- Component ---
 export default function CreerTournoiPage() {
@@ -77,6 +77,7 @@ export default function CreerTournoiPage() {
   const [newGroupName, setNewGroupName] = useState('');
   const [newTeamNames, setNewTeamNames] = useState<{ [key: number]: string }>({});
   const [newPlayer, setNewPlayer] = useState<{ [teamId: number]: { name: string; position: string } }>({});
+  const [isLoading, setIsLoading] = useState(false);
 
   // --- Data Management ---
   const handleExport = () => {
@@ -86,7 +87,7 @@ export default function CreerTournoiPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "tournoi.json";
+    a.download = "tournoi_data.json";
     a.click();
     URL.revokeObjectURL(url);
     toast({ title: "Succès", description: "Les données du tournoi ont été exportées." });
@@ -96,6 +97,7 @@ export default function CreerTournoiPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    setIsLoading(true);
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
@@ -104,7 +106,6 @@ export default function CreerTournoiPage() {
           throw new Error("Le fichier est invalide.");
         }
         const data: TournamentData = JSON.parse(text);
-        // Basic validation
         if (data.groups && Array.isArray(data.groups)) {
           setGroups(data.groups);
           toast({ title: "Succès", description: "Les données du tournoi ont été importées." });
@@ -115,10 +116,10 @@ export default function CreerTournoiPage() {
         console.error("Import failed:", error);
         toast({ variant: 'destructive', title: 'Erreur d\'importation', description: (error as Error).message });
       } finally {
-        // Reset file input
-         if (event.target) {
+        if (event.target) {
             event.target.value = '';
         }
+        setIsLoading(false);
       }
     };
     reader.readAsText(file);
@@ -323,9 +324,10 @@ export default function CreerTournoiPage() {
         <div className="flex flex-wrap gap-2">
             <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" />Exporter</Button>
             <Button asChild variant="outline">
-                <label htmlFor="import-file" className="cursor-pointer">
-                    <Upload className="mr-2 h-4 w-4" />Importer
-                    <input type="file" id="import-file" accept=".json" className="sr-only" onChange={handleImport} />
+                <label htmlFor="import-file" className="cursor-pointer inline-flex items-center justify-center gap-2">
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                    Importer
+                    <input type="file" id="import-file" accept=".json" className="sr-only" onChange={handleImport} disabled={isLoading} />
                 </label>
             </Button>
             <AlertDialog>
@@ -366,9 +368,9 @@ export default function CreerTournoiPage() {
       </Card>
 
       {tournamentTopScorer && (
-        <Card className="border-yellow-500 border-2">
+        <Card className="border-amber-500 border-2 bg-amber-500/10">
             <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Crown className="text-yellow-500"/> Meilleur Buteur du Tournoi</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400"><Crown/> Meilleur Buteur du Tournoi</CardTitle>
             </CardHeader>
             <CardContent>
                 <p className="text-xl">
@@ -406,7 +408,7 @@ export default function CreerTournoiPage() {
                     </AlertDialog>
                 </CardHeader>
                 <CardContent className="p-4 space-y-6">
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-6 xl:grid-cols-2">
                         {/* --- Teams & Players Column --- */}
                         <div className="space-y-4">
                             <h4 className="font-bold text-lg">Équipes & Joueurs</h4>
@@ -422,7 +424,7 @@ export default function CreerTournoiPage() {
                             <Accordion type="multiple" className="w-full">
                                 {group.teams.map(team => (
                                     <AccordionItem value={`team-${team.id}`} key={team.id}>
-                                        <AccordionTrigger className="font-medium hover:no-underline">
+                                        <AccordionTrigger className="font-medium hover:no-underline text-base">
                                             <div className="flex justify-between items-center w-full pr-2">
                                                 <span>{team.name}</span>
                                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); removeTeam(group.id, team.id); }}>
@@ -430,16 +432,16 @@ export default function CreerTournoiPage() {
                                                 </Button>
                                             </div>
                                         </AccordionTrigger>
-                                        <AccordionContent className="space-y-4 pl-2 pb-2">
+                                        <AccordionContent className="space-y-4 pt-2">
                                             {/* Add Player Form */}
-                                            <div className="flex gap-2 items-end p-2 border rounded-md">
-                                                <div className="flex-1">
+                                            <div className="flex gap-2 items-end p-2 border rounded-md bg-background">
+                                                <div className="flex-1 space-y-1">
                                                     <label className="text-xs text-muted-foreground">Nom du joueur</label>
-                                                    <Input placeholder="Nom du joueur" value={newPlayer[team.id]?.name || ''} 
+                                                    <Input placeholder="Nom" value={newPlayer[team.id]?.name || ''} 
                                                         onChange={(e) => setNewPlayer({...newPlayer, [team.id]: { ...newPlayer[team.id], name: e.target.value }})}
                                                     />
                                                 </div>
-                                                <div className="flex-1">
+                                                <div className="w-[150px] space-y-1">
                                                     <label className="text-xs text-muted-foreground">Poste</label>
                                                     <Select value={newPlayer[team.id]?.position || ''} onValueChange={(val) => setNewPlayer({...newPlayer, [team.id]: { ...newPlayer[team.id], position: val }})}>
                                                         <SelectTrigger><SelectValue placeholder="Poste" /></SelectTrigger>
@@ -448,13 +450,13 @@ export default function CreerTournoiPage() {
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <Button size="sm" onClick={() => addPlayer(group.id, team.id)}><UserPlus className="h-4 w-4"/></Button>
+                                                <Button size="icon" onClick={() => addPlayer(group.id, team.id)}><UserPlus className="h-4 w-4"/></Button>
                                             </div>
                                             {/* Player List */}
                                             {team.players.map(player => (
                                                 <div key={player.id} className="flex items-center justify-between gap-2 p-2 rounded-md border">
                                                     <div className="flex-1 font-medium">{player.name}</div>
-                                                    <div className="flex-1">
+                                                    <div className="w-[150px]">
                                                         <Select value={player.position} onValueChange={(val) => handlePlayerChange(group.id, team.id, player.id, 'position', val)}>
                                                             <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                                                             <SelectContent>
@@ -483,13 +485,13 @@ export default function CreerTournoiPage() {
                              {group.teams.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Aucune équipe ajoutée.</p>}
                         </div>
                         {/* --- Matches & Standings Column --- */}
-                        <div className="space-y-4">
+                        <div className="space-y-6">
                             {group.matches.length > 0 && (
                                 <div className="space-y-2">
                                 <h4 className="font-bold text-lg">Matchs</h4>
                                 <div className="space-y-2">
                                     {group.matches.map(match => (
-                                    <div key={match.id} className="flex items-center justify-between gap-2 p-2 rounded-md border">
+                                    <div key={match.id} className="flex items-center justify-between gap-2 p-2 rounded-md border bg-background">
                                         <span className="flex-1 text-right font-medium">{match.team1}</span>
                                         <Input type="number" min="0" className="w-16 h-8 text-center" value={match.score1 ?? ''} onChange={e => handleScoreChange(group.id, match.id, 'score1', e.target.value)} />
                                         <span>-</span>
@@ -508,13 +510,13 @@ export default function CreerTournoiPage() {
                                     <Table>
                                     <TableHeader>
                                         <TableRow>
-                                        <TableHead className="p-2 w-[20px]">#</TableHead>
+                                        <TableHead className="p-2 w-[20px] text-center">#</TableHead>
                                         <TableHead className="p-2">Équipe</TableHead>
                                         <TableHead className="p-2 text-center">Pts</TableHead>
                                         <TableHead className="p-2 text-center">J</TableHead>
-                                        <TableHead className="p-2 text-center">G</TableHead>
-                                        <TableHead className="p-2 text-center">N</TableHead>
-                                        <TableHead className="p-2 text-center">P</TableHead>
+                                        <TableHead className="p-2 text-center text-emerald-600">G</TableHead>
+                                        <TableHead className="p-2 text-center text-amber-600">N</TableHead>
+                                        <TableHead className="p-2 text-center text-red-600">P</TableHead>
                                         <TableHead className="p-2 text-center">BP</TableHead>
                                         <TableHead className="p-2 text-center">BC</TableHead>
                                         <TableHead className="p-2 text-center">Diff</TableHead>
@@ -522,17 +524,17 @@ export default function CreerTournoiPage() {
                                     </TableHeader>
                                     <TableBody>
                                         {memoizedStandings[group.id]?.map((team, index) => (
-                                        <TableRow key={team.id} className={index === 0 ? "bg-green-100 dark:bg-green-900/30" : ""}>
-                                            <TableCell className="p-2 font-medium">{index + 1}</TableCell>
+                                        <TableRow key={team.id} className={index === 0 ? "bg-emerald-500/10" : ""}>
+                                            <TableCell className="p-2 font-medium text-center">{index + 1}</TableCell>
                                             <TableCell className="p-2 font-semibold">{team.name}</TableCell>
                                             <TableCell className="p-2 text-center font-bold text-primary">{team.points}</TableCell>
                                             <TableCell className="p-2 text-center">{team.played}</TableCell>
-                                            <TableCell className="p-2 text-center">{team.wins}</TableCell>
-                                            <TableCell className="p-2 text-center">{team.draws}</TableCell>
-                                            <TableCell className="p-2 text-center">{team.losses}</TableCell>
+                                            <TableCell className="p-2 text-center text-emerald-600">{team.wins}</TableCell>
+                                            <TableCell className="p-2 text-center text-amber-600">{team.draws}</TableCell>
+                                            <TableCell className="p-2 text-center text-red-600">{team.losses}</TableCell>
                                             <TableCell className="p-2 text-center">{team.goalsFor}</TableCell>
                                             <TableCell className="p-2 text-center">{team.goalsAgainst}</TableCell>
-                                            <TableCell className="p-2 text-center">{team.goalDifference}</TableCell>
+                                            <TableCell className="p-2 text-center font-medium">{team.goalDifference}</TableCell>
                                         </TableRow>
                                         ))}
                                     </TableBody>
@@ -540,7 +542,7 @@ export default function CreerTournoiPage() {
                                 </div>
                                 {groupTopScorer && (
                                   <div className="pt-4">
-                                      <h5 className="font-bold flex items-center gap-2"><Crown className="text-yellow-500 h-4 w-4"/> Meilleur Buteur du Groupe</h5>
+                                      <h5 className="font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400"><Crown className="h-4 w-4"/> Meilleur Buteur du Groupe</h5>
                                       <p className="text-sm pl-6">{groupTopScorer.name} ({groupTopScorer.goals} buts)</p>
                                   </div>
                                 )}
