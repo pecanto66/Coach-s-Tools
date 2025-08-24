@@ -284,7 +284,7 @@ export default function FicheInfoPage() {
               </div>
               <Button type="button" variant="outline" onClick={handleResetForm}>
                 <RotateCw className="mr-2 h-4 w-4" />
-                Réinitialiser les champs
+                Réinitialiser
               </Button>
             </div>
           </CardHeader>
