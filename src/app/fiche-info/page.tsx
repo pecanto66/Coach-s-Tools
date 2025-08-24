@@ -204,7 +204,7 @@ export default function FicheInfoPage() {
     setPhotoPreview(null);
     setSelectedPlayerId(null);
     toast({
-      title: "Formulaire prêt",
+      title: "Formulaire réinitialisé",
       description: "Vous pouvez saisir les informations d'un nouveau joueur.",
     });
   };
@@ -259,7 +259,7 @@ export default function FicheInfoPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={handleResetForm}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
+            <Button onClick={() => setSelectedPlayerId(null)}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
@@ -269,8 +269,16 @@ export default function FicheInfoPage() {
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <Card className="printable-card">
           <CardHeader>
-            <CardTitle>{selectedPlayer ? `Modifier la fiche de ${selectedPlayer.prenom} ${selectedPlayer.nom}` : "Nouvelle Fiche Joueur"}</CardTitle>
-            <CardDescription>Remplissez ou consultez les informations du joueur.</CardDescription>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle>{selectedPlayer ? `Modifier la fiche de ${selectedPlayer.prenom} ${selectedPlayer.nom}` : "Nouvelle Fiche Joueur"}</CardTitle>
+                <CardDescription>Remplissez ou consultez les informations du joueur.</CardDescription>
+              </div>
+              <Button type="button" variant="outline" onClick={handleResetForm}>
+                <RotateCw className="mr-2 h-4 w-4" />
+                Réinitialiser les champs
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -365,3 +373,5 @@ export default function FicheInfoPage() {
     </>
   );
 }
+
+    
