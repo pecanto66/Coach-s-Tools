@@ -33,9 +33,9 @@ export function ThemeSwitcher() {
           <Moon className="mr-2 h-4 w-4" />
           <span>Sombre</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('rose')}>
+        <DropdownMenuItem onClick={() => setTheme('green')}>
           <Palette className="mr-2 h-4 w-4" />
-          <span>Rose</span>
+          <span>Vert</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
