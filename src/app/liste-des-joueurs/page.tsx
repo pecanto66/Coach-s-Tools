@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { usePlayerStore } from '@/store/joueur-store';
 import { Loader2, User, Users, ArrowLeft, Edit } from "lucide-react";
 import Image from 'next/image';
@@ -51,10 +51,10 @@ export default function ListeDesJoueursPage() {
         </CardHeader>
         <CardContent>
           {players.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {players.map((player) => (
                 <Card key={player.id} className="flex flex-col">
-                  <CardHeader className="flex-row gap-4 items-center">
+                  <CardHeader className="flex-row gap-4 items-center p-4">
                     <div className="w-16 h-16 rounded-full overflow-hidden relative border-2 border-muted flex items-center justify-center bg-background shrink-0">
                       {player.photo ? (
                         <Image
@@ -72,26 +72,30 @@ export default function ListeDesJoueursPage() {
                       <CardDescription>{player.poste || 'Poste non défini'}</CardDescription>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-2 text-sm flex-grow">
-                     <p><span className="font-semibold">Naissance:</span> {player.dateNaissance}</p>
-                     <p><span className="font-semibold">Catégorie:</span> {player.categorie || 'N/A'}</p>
-                     <p><span className="font-semibold">Club:</span> {player.club || 'N/A'}</p>
-                     <p><span className="font-semibold">Tél:</span> {player.tel || 'N/A'}</p>
-                     <p><span className="font-semibold">Email:</span> {player.email || 'N/A'}</p>
-                     <p><span className="font-semibold">Adresse:</span> {player.adresse || 'N/A'}</p>
+                  <CardContent className="space-y-1 text-sm flex-grow px-4 pb-4">
+                     <p><span className="font-semibold text-muted-foreground">Naissance:</span> {player.dateNaissance || 'N/A'}</p>
+                     <p><span className="font-semibold text-muted-foreground">Catégorie:</span> {player.categorie || 'N/A'}</p>
+                     <p><span className="font-semibold text-muted-foreground">Club:</span> {player.club || 'N/A'}</p>
+                     <p><span className="font-semibold text-muted-foreground">Tél:</span> {player.tel || 'N/A'}</p>
+                     <p><span className="font-semibold text-muted-foreground">Email:</span> {player.email || 'N/A'}</p>
+                     <p className="line-clamp-2"><span className="font-semibold text-muted-foreground">Adresse:</span> {player.adresse || 'N/A'}</p>
                   </CardContent>
-                  <CardContent>
+                  <CardFooter className="p-4 pt-0">
                      <Button className="w-full" variant="secondary" onClick={() => router.push(`/fiche-info?id=${player.id}`)}>
                         <Edit className="mr-2 h-4 w-4"/>
                         Modifier
                      </Button>
-                  </CardContent>
+                  </CardFooter>
                 </Card>
               ))}
             </div>
           ) : (
-            <div className="h-24 text-center flex items-center justify-center text-muted-foreground">
-              Aucun joueur enregistré. Rendez-vous sur la "Fiche Info" pour en ajouter.
+            <div className="h-40 text-center flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg">
+              <p className="font-semibold">Aucun joueur enregistré.</p>
+              <p className="text-sm">Rendez-vous sur la "Fiche Info" pour en ajouter.</p>
+              <Button asChild size="sm" className="mt-4">
+                  <Link href="/fiche-info">Ajouter un joueur</Link>
+              </Button>
             </div>
           )}
         </CardContent>

@@ -25,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 const formSchema = z.object({
   nom: z.string().min(1, "Le nom est requis."),
@@ -56,8 +56,9 @@ const defaultFormValues = {
 
 export default function FicheInfoPage() {
   const { toast } = useToast();
-  const { players, addPlayer, updatePlayer, removePlayer, setPlayers, __hydrated } = usePlayerStore();
+  const { players, addPlayer, updatePlayer, removePlayer, setPlayers, getPlayerById, __hydrated } = usePlayerStore();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -69,26 +70,33 @@ export default function FicheInfoPage() {
   useEffect(() => {
     setIsClient(true);
   }, []);
-
+  
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: defaultFormValues
   });
-
+  
   const filteredPlayers = players.filter(player =>
     player.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
     player.prenom.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
+  
   const selectedPlayer = players.find(p => p.id === selectedPlayerId) || null;
-
+  
   useEffect(() => {
-    if (__hydrated && players.length > 0 && !selectedPlayerId) {
-      setSelectedPlayerId(players[0].id);
-    } else if (__hydrated && players.length === 0) {
-      setSelectedPlayerId(null);
+    const idFromQuery = searchParams.get('id');
+    if (__hydrated) {
+      if(idFromQuery) {
+        if(getPlayerById(idFromQuery)) {
+          setSelectedPlayerId(idFromQuery);
+        }
+      } else if (players.length > 0 && !selectedPlayerId) {
+        setSelectedPlayerId(players[0].id);
+      } else if (players.length === 0) {
+        setSelectedPlayerId(null);
+      }
     }
-  }, [__hydrated, players, selectedPlayerId]);
+  }, [__hydrated, players, selectedPlayerId, searchParams, getPlayerById]);
   
   useEffect(() => {
     if (selectedPlayer) {
@@ -102,6 +110,7 @@ export default function FicheInfoPage() {
   
   const handleSelectPlayer = (id: string) => {
     setSelectedPlayerId(id);
+    router.push(`/fiche-info?id=${id}`, { scroll: false });
   };
 
   const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -138,23 +147,28 @@ export default function FicheInfoPage() {
   };
 
   const handleNavigation = (direction: 'prev' | 'next') => {
-    const currentIndex = players.findIndex(p => p.id === selectedPlayerId);
-    if (currentIndex === -1) return;
-    const newIndex = direction === 'prev' ? (currentIndex - 1 + players.length) % players.length : (currentIndex + 1) % players.length;
-    setSelectedPlayerId(players[newIndex].id);
+    const currentIndex = filteredPlayers.findIndex(p => p.id === selectedPlayerId);
+    if (currentIndex === -1 || filteredPlayers.length < 2) return;
+    const newIndex = direction === 'prev' ? (currentIndex - 1 + filteredPlayers.length) % filteredPlayers.length : (currentIndex + 1) % filteredPlayers.length;
+    const newPlayerId = filteredPlayers[newIndex].id;
+    setSelectedPlayerId(newPlayerId);
+    router.push(`/fiche-info?id=${newPlayerId}`, { scroll: false });
   }
 
   const handleDeletePlayer = () => {
     if (playerToDelete) {
       const currentIndex = players.findIndex(p => p.id === playerToDelete.id);
       removePlayer(playerToDelete.id);
-      toast({ title: "Joueur supprimé", description: `La fiche de ${playerToDelete.nom} a été supprimée.` });
+      toast({ title: "Joueur supprimé", description: `La fiche de ${playerToDelete.prenom} ${playerToDelete.nom} a été supprimée.` });
       
       const nextPlayerIndex = players.length > 1 ? (currentIndex > 0 ? currentIndex - 1 : 0) : -1;
       if (nextPlayerIndex !== -1 && players[nextPlayerIndex]) {
-          setSelectedPlayerId(players[nextPlayerIndex].id);
+          const nextPlayerId = players[nextPlayerIndex].id;
+          setSelectedPlayerId(nextPlayerId);
+          router.push(`/fiche-info?id=${nextPlayerId}`, { scroll: false });
       } else {
           setSelectedPlayerId(null);
+          router.push('/fiche-info', { scroll: false });
       }
       setPlayerToDelete(null);
     }
@@ -192,9 +206,12 @@ export default function FicheInfoPage() {
             setPlayers(importedPlayers);
             toast({ title: "Importation réussie", description: `${importedPlayers.length} joueurs ont été importés.`});
             if (importedPlayers.length > 0) {
-              setSelectedPlayerId(importedPlayers[0].id);
+              const firstPlayerId = importedPlayers[0].id;
+              setSelectedPlayerId(firstPlayerId);
+              router.push(`/fiche-info?id=${firstPlayerId}`, { scroll: false });
             } else {
               setSelectedPlayerId(null);
+              router.push('/fiche-info', { scroll: false });
             }
 
         } catch (error) {
@@ -210,10 +227,18 @@ export default function FicheInfoPage() {
     form.reset(defaultFormValues);
     setPhotoPreview(null);
     setSelectedPlayerId(null);
+    router.push('/fiche-info', { scroll: false });
     toast({
       title: "Formulaire réinitialisé",
       description: "Vous pouvez saisir les informations d'un nouveau joueur.",
     });
+  };
+
+  const handleAddNewPlayer = () => {
+    setSelectedPlayerId(null);
+    form.reset(defaultFormValues);
+    setPhotoPreview(null);
+    router.push('/fiche-info', { scroll: false });
   };
 
 
@@ -237,7 +262,7 @@ export default function FicheInfoPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePlayer}>Supprimer</AlertDialogAction>
+            <AlertDialogAction onClick={handleDeletePlayer} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -272,7 +297,7 @@ export default function FicheInfoPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={handleResetForm}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
+            <Button onClick={handleAddNewPlayer}><UserPlus className="mr-2 h-4 w-4" /> Ajouter un joueur</Button>
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>

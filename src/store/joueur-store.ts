@@ -19,12 +19,12 @@ export type Player = {
 type PlayerState = {
     players: Player[];
     __hydrated: boolean;
+    setHydrated: () => void;
     setPlayers: (players: Player[]) => void;
     addPlayer: (player: Player) => void;
     updatePlayer: (id: string, updatedData: Partial<Omit<Player, 'id'>>) => void;
     removePlayer: (id: string) => void;
     getPlayerById: (id: string) => Player | undefined;
-    setHydrated: () => void;
 };
 
 export const usePlayerStore = create<PlayerState>()(
