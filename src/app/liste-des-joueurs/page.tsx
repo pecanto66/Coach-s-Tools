@@ -1,19 +1,25 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePlayerStore } from '@/store/joueur-store';
-import { Loader2, User, Users, ArrowLeft } from "lucide-react";
+import { Loader2, User, Users, ArrowLeft, Edit } from "lucide-react";
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
 export default function ListeDesJoueursPage() {
   const { players, __hydrated } = usePlayerStore();
+  const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
 
-  if (!__hydrated) {
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient || !__hydrated) {
     return (
       <div className="flex justify-center items-center h-full">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -44,59 +50,50 @@ export default function ListeDesJoueursPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px]">Image</TableHead>
-                  <TableHead>Nom & Prénom</TableHead>
-                  <TableHead>Date de Naissance</TableHead>
-                  <TableHead>Club</TableHead>
-                  <TableHead>Catégorie</TableHead>
-                  <TableHead>Poste</TableHead>
-                  <TableHead>Tél</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Adresse</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {players.length > 0 ? (
-                  players.map((player) => (
-                    <TableRow key={player.id}>
-                       <TableCell className="p-2">
-                        <div className="w-12 h-12 mx-auto rounded-full overflow-hidden relative border-2 border-muted flex items-center justify-center bg-background">
-                          {player.photo ? (
-                            <Image
-                              src={player.photo}
-                              alt={`Photo de ${player.prenom} ${player.nom}`}
-                              layout="fill"
-                              objectFit="cover"
-                            />
-                          ) : (
-                             <User className="w-6 h-6 text-muted-foreground"/>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">{player.nom} {player.prenom}</TableCell>
-                      <TableCell>{player.dateNaissance}</TableCell>
-                      <TableCell>{player.club}</TableCell>
-                      <TableCell>{player.categorie}</TableCell>
-                      <TableCell>{player.poste}</TableCell>
-                      <TableCell>{player.tel}</TableCell>
-                      <TableCell>{player.email}</TableCell>
-                      <TableCell>{player.adresse}</TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center">
-                      Aucun joueur enregistré. Rendez-vous sur la "Fiche Info" pour en ajouter.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          {players.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {players.map((player) => (
+                <Card key={player.id} className="flex flex-col">
+                  <CardHeader className="flex-row gap-4 items-center">
+                    <div className="w-16 h-16 rounded-full overflow-hidden relative border-2 border-muted flex items-center justify-center bg-background shrink-0">
+                      {player.photo ? (
+                        <Image
+                          src={player.photo}
+                          alt={`Photo de ${player.prenom} ${player.nom}`}
+                          layout="fill"
+                          objectFit="cover"
+                        />
+                      ) : (
+                         <User className="w-8 h-8 text-muted-foreground"/>
+                      )}
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl">{player.prenom} {player.nom}</CardTitle>
+                      <CardDescription>{player.poste || 'Poste non défini'}</CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm flex-grow">
+                     <p><span className="font-semibold">Naissance:</span> {player.dateNaissance}</p>
+                     <p><span className="font-semibold">Catégorie:</span> {player.categorie || 'N/A'}</p>
+                     <p><span className="font-semibold">Club:</span> {player.club || 'N/A'}</p>
+                     <p><span className="font-semibold">Tél:</span> {player.tel || 'N/A'}</p>
+                     <p><span className="font-semibold">Email:</span> {player.email || 'N/A'}</p>
+                     <p><span className="font-semibold">Adresse:</span> {player.adresse || 'N/A'}</p>
+                  </CardContent>
+                  <CardContent>
+                     <Button className="w-full" variant="secondary" onClick={() => router.push(`/fiche-info?id=${player.id}`)}>
+                        <Edit className="mr-2 h-4 w-4"/>
+                        Modifier
+                     </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="h-24 text-center flex items-center justify-center text-muted-foreground">
+              Aucun joueur enregistré. Rendez-vous sur la "Fiche Info" pour en ajouter.
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

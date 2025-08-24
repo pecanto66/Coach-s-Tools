@@ -64,6 +64,11 @@ export default function FicheInfoPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -212,7 +217,7 @@ export default function FicheInfoPage() {
   };
 
 
-  if (!__hydrated) {
+  if (!isClient || !__hydrated) {
     return (
       <div className="flex justify-center items-center h-full">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -267,7 +272,7 @@ export default function FicheInfoPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={() => setSelectedPlayerId(null)}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
+            <Button onClick={handleResetForm}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
@@ -381,5 +386,3 @@ export default function FicheInfoPage() {
     </>
   );
 }
-
-    

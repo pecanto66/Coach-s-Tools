@@ -24,6 +24,7 @@ type PlayerState = {
     updatePlayer: (id: string, updatedData: Partial<Omit<Player, 'id'>>) => void;
     removePlayer: (id: string) => void;
     getPlayerById: (id: string) => Player | undefined;
+    setHydrated: () => void;
 };
 
 export const usePlayerStore = create<PlayerState>()(
@@ -31,6 +32,7 @@ export const usePlayerStore = create<PlayerState>()(
         (set, get) => ({
             players: [],
             __hydrated: false,
+            setHydrated: () => set({ __hydrated: true }),
             setPlayers: (players) => set({ players }),
             addPlayer: (player) => set((state) => ({ players: [...state.players, player] })),
             updatePlayer: (id, updatedData) =>
@@ -48,11 +50,9 @@ export const usePlayerStore = create<PlayerState>()(
         {
             name: 'player-info-storage',
             storage: createJSONStorage(() => localStorage),
-            onRehydrateStorage: (state) => {
-                if (state) state.__hydrated = true;
+            onRehydrateStorage: () => (state) => {
+                state?.setHydrated();
             },
         }
     )
 );
-
-    
