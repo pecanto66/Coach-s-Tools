@@ -49,23 +49,24 @@ const postes = [
   "Ailier Droit", "Ailier Gauche", "Avant-Centre"
 ];
 
+const defaultFormValues = {
+  nom: '', prenom: '', dateNaissance: '', club: '', categorie: '', 
+  poste: '', tel: '', email: '', adresse: '', photo: ''
+};
+
 export default function FicheInfoPage() {
   const { toast } = useToast();
   const { players, addPlayer, updatePlayer, removePlayer, setPlayers, __hydrated } = usePlayerStore();
   const router = useRouter();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
-  const [isResetting, setIsResetting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      nom: '', prenom: '', dateNaissance: '', club: '', categorie: '', 
-      poste: '', tel: '', email: '', adresse: '', photo: ''
-    }
+    defaultValues: defaultFormValues
   });
 
   const selectedPlayer = players.find(p => p.id === selectedPlayerId) || null;
@@ -83,7 +84,7 @@ export default function FicheInfoPage() {
       form.reset(selectedPlayer);
       setPhotoPreview(selectedPlayer.photo || null);
     } else {
-      form.reset({ nom: '', prenom: '', dateNaissance: '', club: '', categorie: '', poste: '', tel: '', email: '', adresse: '', photo: '' });
+      form.reset(defaultFormValues);
       setPhotoPreview(null);
     }
   }, [selectedPlayer, form]);
@@ -194,13 +195,12 @@ export default function FicheInfoPage() {
     reader.readAsText(file);
   };
 
-  const handleResetData = () => {
-    setPlayers([]);
-    setSelectedPlayerId(null);
-    setIsResetting(false);
+  const handleResetForm = () => {
+    form.reset(defaultFormValues);
+    setPhotoPreview(null);
     toast({
-      title: "Données réinitialisées",
-      description: "Toutes les fiches de joueurs ont été supprimées.",
+      title: "Formulaire réinitialisé",
+      description: "Vous pouvez saisir les informations d'un nouveau joueur.",
     });
   };
 
@@ -230,24 +230,6 @@ export default function FicheInfoPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={isResetting} onOpenChange={setIsResetting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Réinitialiser toutes les données ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible et supprimera toutes les fiches de joueurs.
-              Pensez à exporter vos données si vous souhaitez les conserver.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleResetData}>
-              Confirmer la réinitialisation
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Fiches de Renseignements</h1>
@@ -259,7 +241,7 @@ export default function FicheInfoPage() {
           <div className="flex flex-wrap gap-2 items-center pt-2">
             <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue placeholder="Sélectionner un Joueur..." />
+                <SelectValue placeholder="Sélectionner..." />
               </SelectTrigger>
               <SelectContent>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
@@ -276,9 +258,6 @@ export default function FicheInfoPage() {
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
-            <Button onClick={() => setIsResetting(true)} variant="destructive">
-              <RotateCw className="mr-2 h-4 w-4" /> Réinitialiser
-            </Button>
         </CardContent>
       </Card>
       
@@ -363,10 +342,17 @@ export default function FicheInfoPage() {
             </div>
           </CardContent>
            <CardFooter className="flex justify-between">
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (selectedPlayer ? <Edit className="mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />)}
-              {selectedPlayer ? 'Sauvegarder les modifications' : 'Enregistrer le joueur'}
-            </Button>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (selectedPlayer ? <Edit className="mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />)}
+                {selectedPlayer ? 'Sauvegarder les modifications' : 'Enregistrer le joueur'}
+              </Button>
+              {!selectedPlayer && (
+                 <Button type="button" variant="outline" onClick={handleResetForm}>
+                    <RotateCw className="mr-2 h-4 w-4" /> Réinitialiser
+                </Button>
+              )}
+            </div>
             {selectedPlayer && (
               <Button type="button" variant="destructive" onClick={() => setPlayerToDelete(selectedPlayer)}>
                 <Trash2 className="mr-2 h-4 w-4" /> Supprimer la fiche
@@ -379,3 +365,5 @@ export default function FicheInfoPage() {
     </>
   );
 }
+
+    
