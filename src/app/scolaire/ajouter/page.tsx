@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { calculateStudentGrades, type CalculateStudentGradesOutput } from '@/ai/flows/calculate-grades';
@@ -11,15 +12,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Calculator, Loader2 } from 'lucide-react';
+import { ArrowLeft, Calculator, Loader2, Save } from 'lucide-react';
 import Link from 'next/link';
+import { useStudentStore } from '@/store/scolaire-store';
 
 const formSchema = z.object({
   name: z.string().min(1, "Le nom est requis."),
   birthDate: z.string().min(1, "La date de naissance est requise."),
-  trimestre1: z.coerce.number().min(0).max(20, "La note doit être entre 0 et 20."),
-  trimestre2: z.coerce.number().min(0).max(20, "La note doit être entre 0 et 20."),
-  trimestre3: z.coerce.number().min(0).max(20, "La note doit être entre 0 et 20."),
+  trimestre1: z.coerce.number().min(0, "La note doit être >= 0").max(20, "La note doit être <= 20."),
+  trimestre2: z.coerce.number().min(0, "La note doit être >= 0").max(20, "La note doit être <= 20."),
+  trimestre3: z.coerce.number().min(0, "La note doit être >= 0").max(20, "La note doit être <= 20."),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -27,6 +29,7 @@ type FormData = z.infer<typeof formSchema>;
 export default function AddStudentPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const addStudent = useStudentStore((state) => state.addStudent);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
   const [results, setResults] = useState<CalculateStudentGradesOutput | null>(null);
@@ -44,7 +47,8 @@ export default function AddStudentPage() {
 
   const handleCalculate = async () => {
     const { trimestre1, trimestre2, trimestre3 } = form.getValues();
-    if (form.getFieldState('trimestre1').invalid || form.getFieldState('trimestre2').invalid || form.getFieldState('trimestre3').invalid) {
+    const validation = await form.trigger(["trimestre1", "trimestre2", "trimestre3"]);
+    if (!validation) {
        toast({
         variant: "destructive",
         title: "Erreur de validation",
@@ -75,17 +79,29 @@ export default function AddStudentPage() {
   };
 
   const onSubmit = async (data: FormData) => {
+    if (!results) {
+        toast({
+            variant: "destructive",
+            title: "Calcul requis",
+            description: "Veuillez d'abord calculer la progression avant d'enregistrer.",
+        });
+        return;
+    }
+    
     setIsSubmitting(true);
-    // Here you would typically save the data to a store (e.g., Zustand) or API
-    console.log({ ...data, ...results });
+    
+    addStudent({
+      id: Date.now().toString(),
+      ...data,
+      ...results,
+    });
     
     toast({
       title: 'Joueur ajouté',
-      description: `Le joueur ${data.name} a été ajouté avec succès (simulation).`,
+      description: `Le joueur ${data.name} a été ajouté avec succès.`,
     });
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 500));
     
     setIsSubmitting(false);
     router.push('/scolaire');
@@ -170,7 +186,7 @@ export default function AddStudentPage() {
           </CardContent>
           <CardFooter>
             <Button type="submit" disabled={isSubmitting || !results}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Enregistrer le joueur
             </Button>
           </CardFooter>
