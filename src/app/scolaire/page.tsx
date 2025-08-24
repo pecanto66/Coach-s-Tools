@@ -27,6 +27,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 
 const ProgressionBadge = ({ value }: { value: string }) => {
     const numValue = Number(value);
@@ -37,7 +38,7 @@ const ProgressionBadge = ({ value }: { value: string }) => {
 
     return (
         <Badge variant="outline" className={cn(
-            "font-semibold",
+            "font-semibold whitespace-nowrap",
             isPositive && "border-emerald-500 text-emerald-600",
             isNegative && "border-red-500 text-red-600",
         )}>
@@ -121,10 +122,13 @@ export default function ScolairePage() {
                     <TableRow>
                       <TableHead>Nom & Prénom</TableHead>
                       <TableHead>Date de Naissance</TableHead>
-                      <TableHead className="text-center">Moyenne Générale</TableHead>
+                      <TableHead className="text-center">Moy. T1-T2</TableHead>
+                      <TableHead className="text-center">Moy. T2-T3</TableHead>
+                      <TableHead className="text-center">Moy. Générale</TableHead>
                       <TableHead className="text-center">Prog. T1-T2</TableHead>
                       <TableHead className="text-center">Prog. T2-T3</TableHead>
-                      <TableHead className="text-center">Prog. Globale</TableHead>
+                      <TableHead className="text-center">Prog. Générale</TableHead>
+                      <TableHead className="text-center">Image</TableHead>
                       <TableHead><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -134,10 +138,23 @@ export default function ScolairePage() {
                         <TableRow key={student.id}>
                           <TableCell className="font-medium">{student.name}</TableCell>
                           <TableCell>{new Date(student.birthDate).toLocaleDateString('fr-FR')}</TableCell>
+                          <TableCell className="text-center font-semibold">{student.averageT1T2}</TableCell>
+                          <TableCell className="text-center font-semibold">{student.averageT2T3}</TableCell>
                           <TableCell className="text-center font-semibold">{student.generalAverage}</TableCell>
                           <TableCell className="text-center"><ProgressionBadge value={student.progressionT1T2} /></TableCell>
                           <TableCell className="text-center"><ProgressionBadge value={student.progressionT2T3} /></TableCell>
                           <TableCell className="text-center"><ProgressionBadge value={student.generalProgression} /></TableCell>
+                           <TableCell className="text-center">
+                            <div className="w-12 h-12 mx-auto rounded-full overflow-hidden relative border-2 border-muted">
+                                <Image 
+                                    src={student.photo || 'https://placehold.co/80x80.png'} 
+                                    alt={`Photo de ${student.name}`} 
+                                    layout="fill"
+                                    objectFit="cover"
+                                    data-ai-hint="player photo"
+                                />
+                            </div>
+                          </TableCell>
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
@@ -162,7 +179,7 @@ export default function ScolairePage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
+                        <TableCell colSpan={10} className="h-24 text-center">
                           Aucun joueur enregistré.
                         </TableCell>
                       </TableRow>

@@ -7,6 +7,7 @@ export type Student = {
     id: string;
     name: string;
     birthDate: string;
+    photo?: string; // Data URL for the image
     trimestre1: number;
     trimestre2: number;
     trimestre3: number;
