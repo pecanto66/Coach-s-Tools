@@ -256,7 +256,7 @@ export default function FicheInfoPage() {
           <div className="flex flex-wrap gap-2 items-center pt-2">
             <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue placeholder="Sélectionnez un joueur..." />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
@@ -269,7 +269,7 @@ export default function FicheInfoPage() {
           </div>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={() => handleSelectPlayer('new')}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
+            <Button onClick={() => setSelectedPlayerId(null)}><UserPlus className="mr-2 h-4 w-4" /> Ajouter</Button>
             <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
             <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
@@ -376,5 +376,3 @@ export default function FicheInfoPage() {
     </>
   );
 }
-
-    
