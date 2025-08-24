@@ -38,7 +38,7 @@ export default function ListeDesJoueursPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">Image</TableHead>
+                  <TableHead className="w-[80px]">Image</TableHead>
                   <TableHead>Nom & Prénom</TableHead>
                   <TableHead>Date de Naissance</TableHead>
                   <TableHead>Club</TableHead>
@@ -53,7 +53,7 @@ export default function ListeDesJoueursPage() {
                 {players.length > 0 ? (
                   players.map((player) => (
                     <TableRow key={player.id}>
-                      <TableCell className="p-2">
+                       <TableCell className="p-2">
                         <div className="w-12 h-12 mx-auto rounded-full overflow-hidden relative border-2 border-muted flex items-center justify-center bg-background">
                           {player.photo ? (
                             <Image
@@ -61,14 +61,13 @@ export default function ListeDesJoueursPage() {
                               alt={`Photo de ${player.prenom} ${player.nom}`}
                               layout="fill"
                               objectFit="cover"
-                              data-ai-hint="player photo"
                             />
                           ) : (
                              <User className="w-6 h-6 text-muted-foreground"/>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">{player.prenom} {player.nom}</TableCell>
+                      <TableCell className="font-medium">{player.nom} {player.prenom}</TableCell>
                       <TableCell>{player.dateNaissance}</TableCell>
                       <TableCell>{player.club}</TableCell>
                       <TableCell>{player.categorie}</TableCell>
@@ -93,3 +92,5 @@ export default function ListeDesJoueursPage() {
     </div>
   );
 }
+
+    
