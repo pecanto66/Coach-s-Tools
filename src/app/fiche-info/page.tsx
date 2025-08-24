@@ -62,12 +62,18 @@ export default function FicheInfoPage() {
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: defaultFormValues
   });
+
+  const filteredPlayers = players.filter(player =>
+    player.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    player.prenom.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const selectedPlayer = players.find(p => p.id === selectedPlayerId) || null;
 
@@ -240,8 +246,14 @@ export default function FicheInfoPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap gap-2 items-center pt-2">
-            <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
-              <SelectTrigger className="w-full md:w-[300px]">
+            <Input
+              placeholder="Rechercher un joueur par nom ou prénom..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full md:w-[300px]"
+            />
+            <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''} disabled={filteredPlayers.length === 0}>
+              <SelectTrigger className="w-full md:w-[300px] disabled:opacity-50 disabled:pointer-events-none">
                 <SelectValue placeholder="Sélectionnez un joueur..." />
               </SelectTrigger>
               <SelectContent>
