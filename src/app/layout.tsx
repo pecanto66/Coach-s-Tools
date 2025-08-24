@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
-import { Bot } from 'lucide-react';
-import { Inter } from 'next/font/google';
+import { Bot, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Inter, Source_Code_Pro } from 'next/font/google';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const sourceCodePro = Source_Code_Pro({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
   title: 'CoachTools',
@@ -21,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={cn("antialiased font-sans", inter.variable)}>
+      <body className={cn("antialiased font-sans", inter.variable, sourceCodePro.variable)}>
         <SidebarProvider>
           <Sidebar collapsible="icon" className="no-print">
             <SidebarHeader>
@@ -38,6 +40,17 @@ export default function RootLayout({
             <SidebarContent>
               <SidebarNav />
             </SidebarContent>
+             <SidebarFooter>
+                <SidebarMenu>
+                    <SidebarTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-start">
+                            <PanelLeftClose />
+                            <span className="group-data-[state=expanded]:hidden">Développer</span>
+                            <span className="group-data-[state=collapsed]:hidden">Réduire</span>
+                        </Button>
+                    </SidebarTrigger>
+                </SidebarMenu>
+            </SidebarFooter>
           </Sidebar>
           <SidebarInset>
             <header className="flex items-center justify-between p-4 border-b bg-card md:justify-end no-print">

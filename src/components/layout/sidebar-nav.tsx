@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Swords, GraduationCap, Clipboard, ClipboardList, Dumbbell, UserCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react';
 import { useSidebar } from '@/components/ui/sidebar';
+import React from 'react';
 
 const navItems = [
   { href: '/', label: 'Tableau de Bord', icon: LayoutDashboard },
@@ -24,7 +25,7 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, state } = useSidebar();
 
   const handleLinkClick = () => {
     setOpenMobile(false);
@@ -44,7 +45,9 @@ export function SidebarNav() {
             >
               <Link href={item.href}>
                 <item.icon />
-                <span>{item.label}</span>
+                <span className={cn(state === 'collapsed' && 'hidden')}>
+                  {item.label}
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
