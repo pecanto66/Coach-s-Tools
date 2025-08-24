@@ -12,9 +12,9 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const CalculateStudentGradesInputSchema = z.object({
-  firstTrimester: z.number().describe('The grade from the first trimester.'),
-  secondTrimester: z.number().describe('The grade from the second trimester.'),
-  thirdTrimester: z.number().describe('The grade from the third trimester.'),
+  firstTrimester: z.union([z.string(), z.number()]).describe('The grade from the first trimester.'),
+  secondTrimester: z.union([z.string(), z.number()]).describe('The grade from the second trimester.'),
+  thirdTrimester: z.union([z.string(), z.number()]).describe('The grade from the third trimester.'),
 });
 export type CalculateStudentGradesInput = z.infer<typeof CalculateStudentGradesInputSchema>;
 
@@ -53,7 +53,21 @@ const calculateStudentGradesFlow = ai.defineFlow(
     outputSchema: CalculateStudentGradesOutputSchema,
   },
   async input => {
-    const {firstTrimester, secondTrimester, thirdTrimester} = input;
+    const firstTrimester = Number(input.firstTrimester);
+    const secondTrimester = Number(input.secondTrimester);
+    const thirdTrimester = Number(input.thirdTrimester);
+
+    if (isNaN(firstTrimester) || isNaN(secondTrimester) || isNaN(thirdTrimester)) {
+      throw new Error("Invalid grade format. Please provide numbers.");
+    }
+    
+    if (firstTrimester === 0) {
+       return {
+          average: ((firstTrimester + secondTrimester + thirdTrimester) / 3).toFixed(2),
+          evolution: "0.00",
+          progression: "0.00",
+       }
+    }
 
     const average = ((firstTrimester + secondTrimester + thirdTrimester) / 3).toFixed(2);
     const evolution = (((thirdTrimester - firstTrimester) / firstTrimester) * 100).toFixed(2);
