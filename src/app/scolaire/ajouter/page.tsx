@@ -11,19 +11,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Save, TrendingDown, TrendingUp, User } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, TrendingDown, TrendingUp, User, BarChart } from 'lucide-react';
 import Link from 'next/link';
 import { useStudentStore } from '@/store/scolaire-store';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+
 
 const formSchema = z.object({
   name: z.string().min(1, "Le nom est requis."),
   birthDate: z.string().min(1, "La date de naissance est requise."),
   photo: z.string().optional(),
-  trimestre1: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional(),
-  trimestre2: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional(),
-  trimestre3: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional(),
+  trimestre1: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional().or(z.literal('')),
+  trimestre2: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional().or(z.literal('')),
+  trimestre3: z.coerce.number().min(0, "Note >= 0").max(20, "Note <= 20").optional().or(z.literal('')),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -48,8 +51,8 @@ const ResultCard = ({ title, value, unit, progression }: { title: string; value:
           <p className="text-2xl font-bold">{value || "..."}{unit}</p>
           {isProgression && (
               <div className={cn("flex items-center gap-1 text-sm font-semibold", isPositive && "text-emerald-600", isNegative && "text-red-600")}>
-                  {isPositive && <TrendingUp className="h-4 w-4" />}
-                  {isNegative && <TrendingDown className="h-4 w-4" />}
+                  {isPositive && <TrendingUp className="h-4 w-4" /> }
+                  {isNegative && <TrendingDown className="h-4 w-4" /> }
                   <span>{progression.toFixed(2)}%</span>
               </div>
           )}
@@ -68,32 +71,59 @@ export default function AddStudentPage() {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', birthDate: '' },
+    defaultValues: { name: '', birthDate: '', trimestre1: '', trimestre2: '', trimestre3: '' },
   });
 
   const watchedGrades = useWatch({
     control: form.control,
     name: ["trimestre1", "trimestre2", "trimestre3"],
   });
+  
+  const chartData = watchedGrades
+  .map((grade, index) => ({
+    name: `T${index + 1}`,
+    grade: grade !== '' && !isNaN(Number(grade)) ? Number(grade) : 0,
+  }))
+  .filter(item => item.grade > 0);
+
+  const chartConfig: ChartConfig = {
+    grade: {
+      label: 'Note',
+      color: 'hsl(var(--primary))',
+    },
+  };
 
   const handleCalculations = useCallback(() => {
-    const [t1, t2, t3] = watchedGrades.map(g => g !== undefined ? Number(g) : undefined);
-    
-    if (t1 === undefined || t2 === undefined || t3 === undefined) return;
+    const [t1, t2, t3] = watchedGrades.map(g => (g !== '' && g !== undefined ? Number(g) : undefined));
 
-    const safeCalc = (numerator?: number, denominator?: number) => {
-        if (denominator === undefined || numerator === undefined || isNaN(denominator) || isNaN(numerator) || denominator === 0) return "0.00";
-        return (((numerator - denominator) / denominator) * 100).toFixed(2);
+    const newResults: Results = {
+      averageT1T2: '...',
+      averageT2T3: '...',
+      generalAverage: '...',
+      progressionT1T2: '...',
+      progressionT2T3: '...',
+      generalProgression: '...',
+    };
+
+    const safeCalc = (numerator?: number, denominator?: number): string => {
+      if (denominator === undefined || numerator === undefined || isNaN(denominator) || isNaN(numerator) || denominator === 0) return '...';
+      return (((numerator - denominator) / denominator) * 100).toFixed(2);
+    };
+
+    if (t1 !== undefined && t2 !== undefined) {
+      newResults.averageT1T2 = ((t1 + t2) / 2).toFixed(2);
+      newResults.progressionT1T2 = safeCalc(t2, t1);
     }
     
-    const newResults: Results = {
-        averageT1T2: t1 !== undefined && t2 !== undefined && !isNaN(t1) && !isNaN(t2) ? ((t1 + t2) / 2).toFixed(2) : "0.00",
-        averageT2T3: t2 !== undefined && t3 !== undefined && !isNaN(t2) && !isNaN(t3) ? ((t2 + t3) / 2).toFixed(2) : "0.00",
-        generalAverage: t1 !== undefined && t2 !== undefined && t3 !== undefined && !isNaN(t1) && !isNaN(t2) && !isNaN(t3) ? ((t1 + t2 + t3) / 3).toFixed(2) : "0.00",
-        progressionT1T2: safeCalc(t2, t1),
-        progressionT2T3: safeCalc(t3, t2),
-        generalProgression: safeCalc(t3, t1),
-    };
+    if (t2 !== undefined && t3 !== undefined) {
+        newResults.averageT2T3 = ((t2 + t3) / 2).toFixed(2);
+        newResults.progressionT2T3 = safeCalc(t3, t2);
+    }
+    
+    if (t1 !== undefined && t2 !== undefined && t3 !== undefined) {
+        newResults.generalAverage = ((t1 + t2 + t3) / 3).toFixed(2);
+        newResults.generalProgression = safeCalc(t3, t1);
+    }
 
     setResults(newResults);
   }, [watchedGrades]);
@@ -123,10 +153,13 @@ export default function AddStudentPage() {
       name: data.name,
       birthDate: data.birthDate,
       photo: data.photo,
-      trimestre1: data.trimestre1 ?? 0,
-      trimestre2: data.trimestre2 ?? 0,
-      trimestre3: data.trimestre3 ?? 0,
-      ...results!,
+      trimestre1: data.trimestre1 !== '' ? Number(data.trimestre1) : 0,
+      trimestre2: data.trimestre2 !== '' ? Number(data.trimestre2) : 0,
+      trimestre3: data.trimestre3 !== '' ? Number(data.trimestre3) : 0,
+      ...(results || {
+        averageT1T2: '', averageT2T3: '', generalAverage: '',
+        progressionT1T2: '', progressionT2T3: '', generalProgression: ''
+      }),
     });
     
     toast({
@@ -202,15 +235,28 @@ export default function AddStudentPage() {
             </div>
             
             <div className="space-y-4 rounded-lg border bg-background p-4">
-              <h3 className="font-semibold text-lg">Analyses automatiques</h3>
-              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <h3 className="font-semibold text-lg flex items-center gap-2"><BarChart className="h-5 w-5" /> Analyses automatiques</h3>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <ResultCard title="Moyenne T1-T2" value={results?.averageT1T2 ?? ''} />
                 <ResultCard title="Moyenne T2-T3" value={results?.averageT2T3 ?? ''} />
                 <ResultCard title="Moyenne Générale" value={results?.generalAverage ?? ''} />
-                <ResultCard title="Progression T1-T2" value="" unit="" progression={results ? Number(results.progressionT1T2) : null} />
-                <ResultCard title="Progression T2-T3" value="" unit="" progression={results ? Number(results.progressionT2T3) : null} />
-                <ResultCard title="Progression Globale" value="" unit="" progression={results ? Number(results.generalProgression) : null} />
+                <ResultCard title="Progression T1-T2" value="" unit="" progression={results && results.progressionT1T2 !== '...' ? Number(results.progressionT1T2) : null} />
+                <ResultCard title="Progression T2-T3" value="" unit="" progression={results && results.progressionT2T3 !== '...' ? Number(results.progressionT2T3) : null} />
+                <ResultCard title="Progression Globale" value="" unit="" progression={results && results.generalProgression !== '...' ? Number(results.generalProgression) : null} />
               </div>
+               {chartData.length > 0 && (
+                 <div className="pt-4">
+                    <h4 className="font-semibold text-md mb-2">Graphique des notes</h4>
+                     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+                        <RechartsBarChart data={chartData} accessibilityLayer>
+                            <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} />
+                            <YAxis domain={[0, 20]} tickLine={false} tickMargin={10} axisLine={false} />
+                            <ChartTooltip content={<ChartTooltipContent />} />
+                            <Bar dataKey="grade" fill="var(--color-grade)" radius={4} />
+                        </RechartsBarChart>
+                    </ChartContainer>
+                 </div>
+                )}
             </div>
 
           </CardContent>
