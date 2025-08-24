@@ -30,7 +30,7 @@ export const useStudentStore = create<StudentState>()(
             updateStudent: (id, updatedData) =>
                 set((state) => ({
                     students: state.students.map((student) =>
-                        student.id === id ? { ...student, ...updatedData } : student
+                        student.id === id ? { ...student, ...updatedData, id: student.id } : student
                     ),
                 })),
             removeStudent: (id) =>

@@ -19,9 +19,12 @@ const CalculateStudentGradesInputSchema = z.object({
 export type CalculateStudentGradesInput = z.infer<typeof CalculateStudentGradesInputSchema>;
 
 const CalculateStudentGradesOutputSchema = z.object({
-  average: z.string().describe('The average grade across all three trimesters, formatted to two decimal places.'),
-  evolution: z.string().describe('The rate of evolution between the first and third trimesters, formatted to two decimal places.'),
-  progression: z.string().describe('The rate of progression between the first and second trimesters, formatted to two decimal places.'),
+  averageT1T2: z.string().describe('The average grade between the first and second trimesters, formatted to two decimal places.'),
+  averageT2T3: z.string().describe('The average grade between the second and third trimesters, formatted to two decimal places.'),
+  generalAverage: z.string().describe('The average grade across all three trimesters, formatted to two decimal places.'),
+  progressionT1T2: z.string().describe('The rate of progression between the first and second trimesters, formatted to two decimal places.'),
+  progressionT2T3: z.string().describe('The rate of progression between the second and third trimesters, formatted to two decimal places.'),
+  generalProgression: z.string().describe('The rate of progression between the first and third trimesters, formatted to two decimal places.'),
 });
 export type CalculateStudentGradesOutput = z.infer<typeof CalculateStudentGradesOutputSchema>;
 
@@ -33,7 +36,7 @@ const calculateStudentGradesPrompt = ai.definePrompt({
   name: 'calculateStudentGradesPrompt',
   input: {schema: CalculateStudentGradesInputSchema},
   output: {schema: CalculateStudentGradesOutputSchema},
-  prompt: `Calculate the student's average grade, rate of evolution, and rate of progression between trimesters.
+  prompt: `Calculate the student's averages and progressions.
 
 Format all numbers to two decimal places.
 
@@ -41,9 +44,16 @@ First Trimester Grade: {{{firstTrimester}}}
 Second Trimester Grade: {{{secondTrimester}}}
 Third Trimester Grade: {{{thirdTrimester}}}
 
-Average: Calculate the average grade across all three trimesters.
-Evolution: Calculate the rate of evolution between the first and third trimesters. Use this formula: ((Third Trimester - First Trimester) / First Trimester) * 100
-Progression: Calculate the rate of progression between the first and second trimesters. Use this formula: ((Second Trimester - First Trimester) / First Trimester) * 100`,
+Averages:
+- Between T1 and T2
+- Between T2 and T3
+- General average (T1, T2, T3)
+
+Progressions (as a percentage):
+- Between T1 and T2. Formula: ((Second - First) / First) * 100
+- Between T2 and T3. Formula: ((Third - Second) / Second) * 100
+- General (between T1 and T3). Formula: ((Third - First) / First) * 100
+`,
 });
 
 const calculateStudentGradesFlow = ai.defineFlow(
@@ -53,30 +63,25 @@ const calculateStudentGradesFlow = ai.defineFlow(
     outputSchema: CalculateStudentGradesOutputSchema,
   },
   async input => {
-    const firstTrimester = Number(input.firstTrimester);
-    const secondTrimester = Number(input.secondTrimester);
-    const thirdTrimester = Number(input.thirdTrimester);
+    const t1 = Number(input.firstTrimester);
+    const t2 = Number(input.secondTrimester);
+    const t3 = Number(input.thirdTrimester);
 
-    if (isNaN(firstTrimester) || isNaN(secondTrimester) || isNaN(thirdTrimester)) {
+    if (isNaN(t1) || isNaN(t2) || isNaN(t3)) {
       throw new Error("Invalid grade format. Please provide numbers.");
     }
     
-    if (firstTrimester === 0) {
-       return {
-          average: ((firstTrimester + secondTrimester + thirdTrimester) / 3).toFixed(2),
-          evolution: "0.00",
-          progression: "0.00",
-       }
+    const safeCalc = (numerator: number, denominator: number) => {
+        return denominator === 0 ? "0.00" : (((numerator - denominator) / denominator) * 100).toFixed(2);
     }
 
-    const average = ((firstTrimester + secondTrimester + thirdTrimester) / 3).toFixed(2);
-    const evolution = (((thirdTrimester - firstTrimester) / firstTrimester) * 100).toFixed(2);
-    const progression = (((secondTrimester - firstTrimester) / firstTrimester) * 100).toFixed(2);
-
     return {
-      average: average,
-      evolution: evolution,
-      progression: progression,
+      averageT1T2: ((t1 + t2) / 2).toFixed(2),
+      averageT2T3: ((t2 + t3) / 2).toFixed(2),
+      generalAverage: ((t1 + t2 + t3) / 3).toFixed(2),
+      progressionT1T2: safeCalc(t2, t1),
+      progressionT2T3: safeCalc(t3, t2),
+      generalProgression: safeCalc(t3, t1),
     };
   }
 );

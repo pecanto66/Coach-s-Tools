@@ -57,9 +57,12 @@ export default function EditStudentPage() {
                 trimestre3: currentStudent.trimestre3,
             });
             setResults({
-                average: currentStudent.average,
-                evolution: currentStudent.evolution,
-                progression: currentStudent.progression,
+                averageT1T2: currentStudent.averageT1T2,
+                averageT2T3: currentStudent.averageT2T3,
+                generalAverage: currentStudent.generalAverage,
+                progressionT1T2: currentStudent.progressionT1T2,
+                progressionT2T3: currentStudent.progressionT2T3,
+                generalProgression: currentStudent.generalProgression,
             });
         } else {
             toast({
@@ -99,7 +102,7 @@ export default function EditStudentPage() {
       toast({
         variant: "destructive",
         title: "Erreur de calcul",
-        description: "Une erreur est survenue lors du calcul par l'IA.",
+        description: "Une erreur est survenue lors du calcul.",
       });
     } finally {
       setIsCalculating(false);
@@ -119,6 +122,7 @@ export default function EditStudentPage() {
     setIsSubmitting(true);
     
     updateStudent(id, {
+      id,
       ...data,
       ...results,
     });
@@ -139,7 +143,7 @@ export default function EditStudentPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       <div className="mb-4">
         <Button variant="outline" size="sm" asChild>
           <Link href="/scolaire">
@@ -195,20 +199,32 @@ export default function EditStudentPage() {
             </div>
             
             {results && (
-              <div className="space-y-4 rounded-lg border bg-muted/50 p-4">
+              <div className="space-y-6 rounded-lg border bg-muted/50 p-4">
                 <h3 className="font-medium">Nouveaux résultats calculés</h3>
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-3 gap-x-6 gap-y-4">
                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Moyenne</p>
-                        <p className="text-2xl font-bold">{results.average}</p>
+                        <p className="text-sm font-medium text-muted-foreground">Moyenne T1-T2</p>
+                        <p className="text-2xl font-bold">{results.averageT1T2}</p>
                     </div>
                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Progression (T1-T2)</p>
-                        <p className="text-2xl font-bold">{results.progression}%</p>
+                        <p className="text-sm font-medium text-muted-foreground">Moyenne T2-T3</p>
+                        <p className="text-2xl font-bold">{results.averageT2T3}</p>
                     </div>
                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Évolution (T1-T3)</p>
-                        <p className="text-2xl font-bold">{results.evolution}%</p>
+                        <p className="text-sm font-medium text-muted-foreground">Moyenne Générale</p>
+                        <p className="text-2xl font-bold">{results.generalAverage}</p>
+                    </div>
+                     <div>
+                        <p className="text-sm font-medium text-muted-foreground">Progression T1-T2</p>
+                        <p className="text-2xl font-bold">{results.progressionT1T2}%</p>
+                    </div>
+                     <div>
+                        <p className="text-sm font-medium text-muted-foreground">Progression T2-T3</p>
+                        <p className="text-2xl font-bold">{results.progressionT2T3}%</p>
+                    </div>
+                    <div>
+                        <p className="text-sm font-medium text-muted-foreground">Progression Globale</p>
+                        <p className="text-2xl font-bold">{results.generalProgression}%</p>
                     </div>
                 </div>
               </div>

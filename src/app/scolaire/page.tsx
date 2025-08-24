@@ -92,9 +92,10 @@ export default function ScolairePage() {
                   <TableRow>
                     <TableHead>Nom & Prénom</TableHead>
                     <TableHead>Date de Naissance</TableHead>
-                    <TableHead className="text-center">Moyenne</TableHead>
-                    <TableHead className="text-center">Progression (T1-T2)</TableHead>
-                    <TableHead className="text-center">Évolution (T1-T3)</TableHead>
+                    <TableHead className="text-center">Moyenne Générale</TableHead>
+                    <TableHead className="text-center">Progression T1-T2</TableHead>
+                    <TableHead className="text-center">Progression T2-T3</TableHead>
+                    <TableHead className="text-center">Progression Globale</TableHead>
                     <TableHead><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -104,9 +105,10 @@ export default function ScolairePage() {
                       <TableRow key={student.id}>
                         <TableCell className="font-medium">{student.name}</TableCell>
                         <TableCell>{new Date(student.birthDate).toLocaleDateString('fr-FR')}</TableCell>
-                        <TableCell className="text-center">{student.average}</TableCell>
-                        <TableCell className="text-center">{student.progression}%</TableCell>
-                        <TableCell className="text-center">{student.evolution}%</TableCell>
+                        <TableCell className="text-center">{student.generalAverage}</TableCell>
+                        <TableCell className="text-center">{student.progressionT1T2}%</TableCell>
+                        <TableCell className="text-center">{student.progressionT2T3}%</TableCell>
+                        <TableCell className="text-center">{student.generalProgression}%</TableCell>
                         <TableCell className="text-right">
                            <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -131,7 +133,7 @@ export default function ScolairePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
+                      <TableCell colSpan={7} className="h-24 text-center">
                         Aucun joueur enregistré.
                       </TableCell>
                     </TableRow>
