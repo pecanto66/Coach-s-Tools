@@ -253,16 +253,12 @@ export default function FicheInfoPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sélection du Joueur</CardTitle>
           <div className="flex flex-wrap gap-2 items-center pt-2">
-            <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || 'new'}>
+            <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue placeholder="Sélectionnez un joueur ou créez-en un nouveau" />
+                <SelectValue placeholder="Sélectionnez un joueur..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="new">
-                    <span className='flex items-center gap-2'><UserPlus className='h-4 w-4'/>Nouveau Joueur</span>
-                </SelectItem>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
               </SelectContent>
             </Select>
