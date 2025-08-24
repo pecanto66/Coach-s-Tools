@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname } from 'next/navigation';
@@ -8,7 +9,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
-import { Swords, GraduationCap, Clipboard, ClipboardList, Dumbbell, UserCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react';
+import { Swords, GraduationCap, Clipboard, ClipboardList, Dumbbell, UserCheck, ClipboardCheck, LayoutDashboard, Users } from 'lucide-react';
 import { useSidebar } from '@/components/ui/sidebar';
 import React from 'react';
 
@@ -17,6 +18,7 @@ const navItems = [
   { href: '/tournoi', label: 'Tournoi', icon: Swords },
   { href: '/scolaire', label: 'Scolaire', icon: GraduationCap },
   { href: '/fiche-info', label: 'Fiche Info', icon: Clipboard },
+  { href: '/liste-des-joueurs', label: 'Liste des Joueurs', icon: Users },
   { href: '/fiche-de-seance', label: 'Fiche de Séance', icon: ClipboardList },
   { href: '/exercice', label: 'Exercice', icon: Dumbbell },
   { href: '/fiche-de-presence', label: 'Fiche de Présence', icon: UserCheck },
