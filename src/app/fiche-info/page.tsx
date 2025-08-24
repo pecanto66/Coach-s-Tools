@@ -90,11 +90,7 @@ export default function FicheInfoPage() {
   }, [selectedPlayer, form]);
   
   const handleSelectPlayer = (id: string) => {
-    if (id === 'new') {
-        setSelectedPlayerId(null);
-    } else {
-        setSelectedPlayerId(id);
-    }
+    setSelectedPlayerId(id);
   };
 
   const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -246,7 +242,7 @@ export default function FicheInfoPage() {
           <div className="flex flex-wrap gap-2 items-center pt-2">
             <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue placeholder="Sélectionner un joueur..." />
+                <SelectValue placeholder="Sélectionnez un joueur..." />
               </SelectTrigger>
               <SelectContent>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
@@ -373,5 +369,3 @@ export default function FicheInfoPage() {
     </>
   );
 }
-
-    
