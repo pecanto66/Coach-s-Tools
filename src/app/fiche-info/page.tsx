@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, ChangeEvent, useRef, useCallback } from 'react';
+import { useState, useEffect, ChangeEvent, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   nom: z.string().min(1, "Le nom est requis."),
@@ -51,6 +52,7 @@ const postes = [
 export default function FicheInfoPage() {
   const { toast } = useToast();
   const { players, addPlayer, updatePlayer, removePlayer, setPlayers, __hydrated } = usePlayerStore();
+  const router = useRouter();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
   const [isResetting, setIsResetting] = useState(false);
@@ -115,8 +117,9 @@ export default function FicheInfoPage() {
     } else {
       const newPlayer = { ...data, id: Date.now().toString() };
       addPlayer(newPlayer);
-      setSelectedPlayerId(newPlayer.id);
       toast({ title: "Joueur ajouté", description: `${data.prenom} ${data.nom} a été ajouté à la liste.` });
+      router.push('/liste-des-joueurs');
+      return; 
     }
     await new Promise(res => setTimeout(res, 300));
     setIsSubmitting(false);
@@ -256,7 +259,7 @@ export default function FicheInfoPage() {
           <div className="flex flex-wrap gap-2 items-center pt-2">
             <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
               <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue />
+                <SelectValue placeholder="Sélectionner un Joueur..." />
               </SelectTrigger>
               <SelectContent>
                 {players.map(p => <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>)}
