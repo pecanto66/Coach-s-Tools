@@ -16,8 +16,8 @@ import Link from 'next/link';
 import { useStudentStore } from '@/store/scolaire-store';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
-import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 
 const formSchema = z.object({
   name: z.string().min(1, "Le nom est requis."),
@@ -305,3 +305,5 @@ export default function EditStudentPage() {
     </div>
   );
 }
+
+    
