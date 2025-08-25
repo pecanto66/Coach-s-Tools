@@ -6,37 +6,74 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type AttendanceStatus = 'present' | 'absent' | 'justified' | 'late';
 
-// Key is a date string 'yyyy-MM-dd', value is an object of player statuses
-// e.g. { '2024-07-26': { 'player-id-1': 'present', 'player-id-2': 'absent' } }
-type AttendanceRecord = Record<string, Record<string, AttendanceStatus>>;
+// Key is 'yyyy-MM' for the month
+// Value is another record where key is player ID
+// This nested record holds daily statuses: { 'yyyy-MM-dd': status }
+type MonthlyAttendanceRecord = Record<string, Record<string, Record<string, AttendanceStatus>>>;
+
+// Key is 'yyyy-MM' for the month
+// Value is a record of player IDs to their manually entered names
+type ManualNamesRecord = Record<string, Record<string, string>>;
 
 type PresenceState = {
-    attendances: AttendanceRecord;
+    attendances: MonthlyAttendanceRecord;
+    manualNames: ManualNamesRecord;
     __hydrated: boolean;
     setHydrated: () => void;
-    setAttendance: (date: string, playerId: string, status: AttendanceStatus) => void;
-    setAttendances: (records: AttendanceRecord) => void;
+    setAttendance: (month: string, playerId: string, date: string, status: AttendanceStatus) => void;
+    setAttendances: (records: MonthlyAttendanceRecord) => void;
+    setManualName: (month: string, playerId: string, name: string) => void;
 };
 
 export const usePresenceStore = create<PresenceState>()(
     persist(
         (set, get) => ({
             attendances: {},
+            manualNames: {},
             __hydrated: false,
             setHydrated: () => set({ __hydrated: true }),
             
-            setAttendance: (date, playerId, status) => {
+            setAttendance: (month, playerId, date, status) => {
                 const currentAttendances = get().attendances;
-                const todaysAttendances = currentAttendances[date] || {};
+                const monthAttendances = currentAttendances[month] || {};
+                const playerAttendances = monthAttendances[playerId] || {};
 
-                const newAttendances = {
-                    ...currentAttendances,
-                    [date]: {
-                        ...todaysAttendances,
-                        [playerId]: status,
+                // Create a new record for the player for that day
+                const newPlayerAttendances = { ...playerAttendances };
+                if (status === 'present') {
+                    newPlayerAttendances[date] = 'present';
+                } else {
+                    delete newPlayerAttendances[date]; // Removing the key means they are not present
+                }
+                
+                set({ 
+                    attendances: {
+                        ...currentAttendances,
+                        [month]: {
+                            ...monthAttendances,
+                            [playerId]: newPlayerAttendances,
+                        },
                     },
-                };
-                set({ attendances: newAttendances });
+                });
+            },
+            
+            setManualName: (month, playerId, name) => {
+                const currentManualNames = get().manualNames;
+                const monthManualNames = currentManualNames[month] || {};
+
+                const newMonthManualNames = { ...monthManualNames };
+                if (name) {
+                    newMonthManualNames[playerId] = name;
+                } else {
+                    delete newMonthManualNames[playerId];
+                }
+
+                set({
+                    manualNames: {
+                        ...currentManualNames,
+                        [month]: newMonthManualNames,
+                    }
+                })
             },
 
             setAttendances: (records) => set({ attendances: records }),
@@ -50,5 +87,3 @@ export const usePresenceStore = create<PresenceState>()(
         }
     )
 );
-
-    

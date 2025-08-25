@@ -2,11 +2,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, ChangeEvent, useRef } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
-import { usePlayerStore } from '@/store/joueur-store';
+import { Input } from '@/components/ui/input';
+import { usePlayerStore, Player } from '@/store/joueur-store';
 import { usePresenceStore } from '@/store/presence-store';
-import { Loader2, User, Download, Upload, Printer, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Loader2, Download, Upload, Printer, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { format, getDaysInMonth, startOfMonth, addMonths, subMonths, setMonth, setYear } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -14,9 +15,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const TOTAL_ROWS = 30;
+
 export default function FicheDePresencePage() {
   const { players, __hydrated: playersHydrated } = usePlayerStore();
-  const { attendances, setAttendance, setAttendances, __hydrated: presenceHydrated } = usePresenceStore();
+  const { attendances, setAttendance, setAttendances, manualNames, setManualName, __hydrated: presenceHydrated } = usePresenceStore();
   const { toast } = useToast();
   
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -28,29 +31,20 @@ export default function FicheDePresencePage() {
   }, []);
   
   const monthKey = format(currentDate, 'yyyy-MM');
-  const monthlyAttendances = useMemo(() => {
-      const monthData: Record<string, Record<string, boolean>> = {};
-      Object.keys(attendances).forEach(dateKey => {
-          if (dateKey.startsWith(monthKey)) {
-              Object.keys(attendances[dateKey]).forEach(playerId => {
-                  if (attendances[dateKey][playerId] === 'present') {
-                      if (!monthData[playerId]) monthData[playerId] = {};
-                      monthData[playerId][dateKey] = true;
-                  }
-              });
-          }
-      });
-      return monthData;
-  }, [attendances, monthKey]);
+  const monthlyAttendances = useMemo(() => attendances[monthKey] || {}, [attendances, monthKey]);
 
   const handleStatusChange = (playerId: string, day: number) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     const dateKey = format(date, 'yyyy-MM-dd');
     const isPresent = monthlyAttendances[playerId]?.[dateKey] || false;
     
-    // In this new UI, we only track 'present'. Toggling removes the 'present' status.
-    setAttendance(dateKey, playerId, isPresent ? 'absent' : 'present'); 
+    setAttendance(monthKey, playerId, dateKey, isPresent ? 'absent' : 'present'); 
   };
+  
+  const handleNameChange = (playerId: string, newName: string) => {
+    setManualName(monthKey, playerId, newName);
+  };
+
 
   const daysInMonth = getDaysInMonth(currentDate);
   const monthStart = startOfMonth(currentDate);
@@ -64,13 +58,50 @@ export default function FicheDePresencePage() {
       };
   });
 
+  const displayPlayers = useMemo(() => {
+    const playerMap = new Map<string, Player>(players.map(p => [p.id, p]));
+    const currentMonthManualNames = manualNames[monthKey] || {};
+
+    const combinedList = players.map(p => ({
+        ...p,
+        displayName: currentMonthManualNames[p.id] !== undefined ? currentMonthManualNames[p.id] : `${p.prenom} ${p.nom}`,
+    }));
+    
+    // Add manual rows up to TOTAL_ROWS
+    const existingIds = new Set(players.map(p => p.id));
+    for (let i = 1; i <= TOTAL_ROWS; i++) {
+        const manualId = `manual-${i}`;
+        if (combinedList.length < TOTAL_ROWS && !existingIds.has(manualId)) {
+            const displayName = currentMonthManualNames[manualId] !== undefined ? currentMonthManualNames[manualId] : '';
+            if (players.length + Object.keys(currentMonthManualNames).filter(k => k.startsWith('manual-')).length < TOTAL_ROWS && displayName === '') {
+                 if(combinedList.some(p=>p.id === manualId)) continue;
+                 combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName: '' });
+            } else if (displayName !== '') {
+                 if(combinedList.some(p=>p.id === manualId)) continue;
+                 combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName });
+            }
+        }
+    }
+    
+    while(combinedList.length < TOTAL_ROWS) {
+        const manualId = `manual-${combinedList.length + 1}`;
+        if(!combinedList.some(p => p.id === manualId)){
+           combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName: '' });
+        }
+    }
+
+    return combinedList.slice(0, TOTAL_ROWS);
+  }, [players, monthKey, manualNames]);
+
   const playerTotals = useMemo(() => {
     const totals: Record<string, number> = {};
-    players.forEach(player => {
-      totals[player.id] = Object.values(monthlyAttendances[player.id] || {}).filter(present => present).length;
+    displayPlayers.forEach(player => {
+      const dailyStatuses = monthlyAttendances[player.id] || {};
+      totals[player.id] = Object.values(dailyStatuses).filter(status => status === 'present').length;
     });
     return totals;
-  }, [players, monthlyAttendances]);
+  }, [displayPlayers, monthlyAttendances]);
+
 
   const handleDateChange = (direction: 'prev' | 'next') => {
     setCurrentDate(direction === 'prev' ? subMonths(currentDate, 1) : addMonths(currentDate, 1));
@@ -89,7 +120,11 @@ export default function FicheDePresencePage() {
       toast({ variant: 'destructive', title: "Aucune donnée", description: "Il n'y a aucune donnée de présence à exporter." });
       return;
     }
-    const dataStr = JSON.stringify(attendances, null, 2);
+    const dataToExport = {
+      attendances: get().attendances,
+      manualNames: get().manualNames
+    }
+    const dataStr = JSON.stringify(dataToExport, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
@@ -110,7 +145,9 @@ export default function FicheDePresencePage() {
         const text = e.target?.result;
         if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
         const importedData = JSON.parse(text);
-        setAttendances(importedData);
+        if (importedData.attendances) setAttendances(importedData.attendances);
+        if (importedData.manualNames) usePresenceStore.setState({ manualNames: importedData.manualNames });
+        
         toast({ title: "Importation réussie", description: "Les données de présence ont été importées." });
       } catch (error) {
         toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
@@ -124,6 +161,7 @@ export default function FicheDePresencePage() {
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({length: 10}, (_, i) => currentYear - 5 + i);
 
+  const { get } = usePresenceStore;
 
   if (!isClient || !playersHydrated || !presenceHydrated) {
     return (
@@ -178,19 +216,18 @@ export default function FicheDePresencePage() {
             </div>
         </CardHeader>
         <CardContent>
-            {players.length > 0 ? (
             <div className="overflow-x-auto border rounded-lg">
                 <Table className="min-w-max">
                     <TableHeader>
                         <TableRow className="bg-muted/50">
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-10 w-[50px]">N°</TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[200px]">Nom & Prénom</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[250px]">Nom & Prénom</TableHead>
                             <TableHead colSpan={daysInMonth} className="p-0 text-center border-l border-b h-auto">Jours</TableHead>
                             <TableHead rowSpan={2} className="p-2 text-center align-bottom w-[80px] border-l">Total</TableHead>
                         </TableRow>
                         <TableRow className="bg-muted/50">
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-10 w-[50px]"></TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[200px]">Dates</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[250px]">Dates</TableHead>
                             {daysArray.map(day => (
                                 <TableHead key={day.dayNumber} className={cn("p-2 text-center border-l w-12", day.dayName.startsWith('s') || day.dayName.startsWith('d') ? 'bg-muted' : '')}>
                                     <div className="text-xs font-normal capitalize">{day.dayName}</div>
@@ -200,13 +237,21 @@ export default function FicheDePresencePage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {players.map((player, index) => (
+                        {displayPlayers.map((player, index) => (
                             <TableRow key={player.id}>
                                 <TableCell className="p-2 sticky left-0 bg-background z-10 w-[50px] border-r">{index + 1}</TableCell>
-                                <TableCell className="p-2 font-medium sticky left-[50px] bg-background z-10 w-[200px] border-r">{player.prenom} {player.nom}</TableCell>
+                                <TableCell className="p-0 font-medium sticky left-[50px] bg-background z-10 w-[250px] border-r">
+                                  <Input
+                                    type="text"
+                                    value={player.displayName}
+                                    onChange={(e) => handleNameChange(player.id, e.target.value)}
+                                    placeholder="Nom & Prénom..."
+                                    className="border-none rounded-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring h-full p-2"
+                                  />
+                                </TableCell>
                                 {daysArray.map(day => (
                                     <TableCell key={day.dateKey} className={cn("p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent", day.dayName.startsWith('s') || day.dayName.startsWith('d') ? 'bg-muted/50' : '')} onClick={() => handleStatusChange(player.id, day.dayNumber)}>
-                                        {monthlyAttendances[player.id]?.[day.dateKey] && <X className="w-5 h-5 mx-auto text-primary" />}
+                                        {monthlyAttendances[player.id]?.[day.dateKey] === 'present' && <X className="w-5 h-5 mx-auto text-primary" />}
                                     </TableCell>
                                 ))}
                                 <TableCell className="p-2 text-center font-bold text-lg border-l">{playerTotals[player.id] || 0}</TableCell>
@@ -215,15 +260,6 @@ export default function FicheDePresencePage() {
                     </TableBody>
                 </Table>
             </div>
-            ) : (
-                 <div className="col-span-full h-40 text-center flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg">
-                    <p className="font-semibold">Aucun joueur dans votre liste.</p>
-                    <p className="text-sm">Veuillez d'abord ajouter des joueurs dans le module "Fiche Info".</p>
-                    <Button asChild size="sm" className="mt-4">
-                        <a href="/fiche-info">Ajouter un joueur</a>
-                    </Button>
-                </div>
-            )}
         </CardContent>
       </Card>
 
@@ -246,7 +282,7 @@ export default function FicheDePresencePage() {
             border: none !important;
             box-shadow: none !important;
           }
-          .overflow-x-auto {
+           .overflow-x-auto {
             overflow: visible !important;
           }
           .bg-muted, .bg-muted\/50 {
@@ -259,6 +295,10 @@ export default function FicheDePresencePage() {
             page-break-inside: avoid !important;
           }
           .w-12 { width: 2.5rem !important; }
+          input {
+             border: none !important;
+             box-shadow: none !important;
+          }
         }
       `}</style>
     </div>
