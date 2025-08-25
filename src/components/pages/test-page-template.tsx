@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,16 +60,14 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     setIsClient(true);
   }, []);
   
-  const currentTestKey = `${pageCategory}_${selectedTestOption.replace(/\s+/g, '-')}`;
+  const currentTestKey = useMemo(() => `${pageCategory}_${selectedTestOption.replace(/\s+/g, '-')}`, [pageCategory, selectedTestOption]);
 
-  const pageData = useMemo(() => {
-      return getTestData(currentTestKey) || [];
-  }, [getTestData, currentTestKey]);
-
-
- useEffect(() => {
+  // Sync player list from playerStore into the current test data
+  useEffect(() => {
     if (playersHydrated && evalHydrated && isClient) {
-      const existingPlayerIds = new Set(pageData.map(d => d.playerId).filter(Boolean));
+      const currentData = getTestData(currentTestKey) || [];
+      const existingPlayerIds = new Set(currentData.map(d => d.playerId).filter(Boolean));
+      
       const newPlayersFromStore = players
         .filter(p => !existingPlayerIds.has(p.id))
         .map(p => ({
@@ -80,20 +78,29 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           test1: '', date1: '', test2: '', date2: '', moyenne: '',
         }));
 
-      const currentPlayerIds = new Set(players.map(p => p.id));
-      const existingManualEntries = pageData.filter(d => !d.playerId || (d.playerId && currentPlayerIds.has(d.playerId)));
-      
-      const combinedData = [...existingManualEntries, ...newPlayersFromStore];
-      
-      if (JSON.stringify(combinedData) !== JSON.stringify(pageData)) {
-         setTestData(currentTestKey, combinedData);
+      if (newPlayersFromStore.length > 0) {
+        setTestData(currentTestKey, [...currentData, ...newPlayersFromStore]);
       }
     }
-  }, [playersHydrated, evalHydrated, isClient, players, pageData, pageCategory, setTestData, currentTestKey]);
+  }, [playersHydrated, evalHydrated, isClient, players, getTestData, setTestData, currentTestKey, pageCategory]);
 
   const displayData = useMemo(() => {
     const data = getTestData(currentTestKey) || [];
     let combinedList = [...data];
+
+    // Ensure players from store are present if they were somehow removed
+    const presentPlayerIds = new Set(combinedList.map(d => d.playerId));
+    players.forEach(p => {
+        if (!presentPlayerIds.has(p.id)) {
+            combinedList.push({ 
+                id: `${pageCategory}-${p.id}-${Date.now()}`,
+                playerId: p.id,
+                nom: p.nom, 
+                prenom: p.prenom, 
+                test1: '', date1: '', test2: '', date2: '', moyenne: ''
+            });
+        }
+    });
 
     while(combinedList.length < TOTAL_ROWS) {
         const manualId = `${pageCategory}-manual-${combinedList.length + 1}-${Date.now()}`;
@@ -108,19 +115,41 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         }
     }
     return combinedList.slice(0, TOTAL_ROWS);
-  }, [getTestData, currentTestKey, pageCategory]);
+  }, [getTestData, currentTestKey, pageCategory, players]);
 
 
   const handleTestSelection = (title: string, option: string) => {
     setSelectedTestTitle(title);
     setSelectedTestOption(option);
   };
+  
+  const calculateRowAverage = useCallback((row: TestData): string => {
+      const test1 = parseFloat(row.test1 as string);
+      const test2 = parseFloat(row.test2 as string);
+      if (!isNaN(test1) && !isNaN(test2)) return ((test1 + test2) / 2).toFixed(2);
+      if (!isNaN(test1)) return test1.toFixed(2);
+      if (!isNaN(test2)) return test2.toFixed(2);
+      return '';
+  }, []);
 
  const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
-    const updatedData = displayData.map(row => 
-      row.id === id ? { ...row, [field]: value } : row
+    let currentData = [...displayData];
+    const rowIndex = currentData.findIndex(row => row.id === id);
+
+    if (rowIndex !== -1) {
+        currentData[rowIndex] = { ...currentData[rowIndex], [field]: value };
+        // Recalculate average on data change
+        const newAverage = calculateRowAverage(currentData[rowIndex]);
+        currentData[rowIndex].moyenne = newAverage;
+    }
+    
+    // Filter out fully empty rows before saving
+    const nonEmptyData = currentData.filter(d => 
+        (d.nom && d.nom.trim() !== '') || 
+        (d.prenom && d.prenom.trim() !== '') || 
+        d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== ''
     );
-    const nonEmptyData = updatedData.filter(d => (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || d.test1 !== '' || d.test2 !== '');
+    
     setTestData(currentTestKey, nonEmptyData);
   };
   
@@ -137,27 +166,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       setRowToDelete(null);
   };
 
-  const dataWithCalculatedAverage = useMemo(() => {
-    return displayData.map(row => {
-      const test1 = parseFloat(row.test1 as string);
-      const test2 = parseFloat(row.test2 as string);
-      let moyenne: string | number = '';
-      if (!isNaN(test1) && !isNaN(test2)) {
-        moyenne = ((test1 + test2) / 2).toFixed(2);
-      } else if (!isNaN(test1)) {
-        moyenne = test1.toFixed(2);
-      } else if (!isNaN(test2)) {
-        moyenne = test2.toFixed(2);
-      }
-      return { ...row, moyenne };
-    });
-  }, [displayData]);
-  
   const rankedData = useMemo(() => {
-    return dataWithCalculatedAverage
+    return displayData
+      .map(row => ({...row, moyenne: calculateRowAverage(row)}))
       .filter(row => row.moyenne !== '' && ((row.nom && row.nom.trim() !== '') || (row.prenom && row.prenom.trim() !== '')))
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
-  }, [dataWithCalculatedAverage]);
+  }, [displayData, calculateRowAverage]);
 
   const summaryData = useMemo(() => {
     const allCategoryPlayers = new Map<string, { id: string; nom: string; prenom: string; averages: Map<string, number> }>();
@@ -176,24 +190,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 allCategoryPlayers.set(playerKey, { id: playerKey, nom: row.nom, prenom: row.prenom, averages: new Map() });
             }
 
-            const t1 = parseFloat(row.test1 as string);
-            const t2 = parseFloat(row.test2 as string);
-            let avg: number | null = null;
-            if (!isNaN(t1) && !isNaN(t2)) {
-                avg = (t1 + t2) / 2;
-            } else if (!isNaN(t1)) {
-                avg = t1;
-            } else if (!isNaN(t2)) {
-                avg = t2;
-            }
-            if (avg !== null) {
+            const avg = parseFloat(calculateRowAverage(row));
+            if (!isNaN(avg)) {
                 allCategoryPlayers.get(playerKey)!.averages.set(testName, avg);
             }
         });
     });
 
     return Array.from(allCategoryPlayers.values());
-  }, [getTestData, pageCategory, tests]);
+  }, [getTestData, pageCategory, tests, calculateRowAverage]);
 
   const teamAveragesByTest = useMemo(() => {
     const averages = new Map<string, { total: number; count: number }>();
@@ -324,7 +329,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {dataWithCalculatedAverage.length > 0 ? dataWithCalculatedAverage.map((row, index) => (
+                {displayData.map((row, index) => {
+                  const calculatedMoyenne = calculateRowAverage(row);
+                  return (
                   <TableRow key={row.id}>
                     <TableCell className="text-center text-muted-foreground p-2">{index + 1}</TableCell>
                     <TableCell className="p-1">
@@ -332,7 +339,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Nom"
                         defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-9", row.playerId ? "bg-muted/50 font-medium" : "bg-background")}
+                        className={cn("h-10 bg-background/50", row.playerId && "font-medium text-foreground")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -340,33 +347,29 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Prénom"
                         defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-9", row.playerId ? "bg-muted/50 font-medium" : "bg-background")}
+                        className={cn("h-10 bg-background/50", row.playerId && "font-medium text-foreground")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background"/>
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background"/>
+                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background"/>
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
                      <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background"/>
+                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-2">
-                      <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
+                      <Input readOnly value={calculatedMoyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
                     </TableCell>
                     <TableCell className="text-right p-1">
                         <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                     </TableCell>
                   </TableRow>
-                )) : (
-                    <TableRow>
-                        <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">Aucun joueur dans la liste. Ajoutez des joueurs dans le module "Fiche Info" ou directement ici.</TableCell>
-                    </TableRow>
-                )}
+                )})}
               </TableBody>
             </Table>
           </div>
