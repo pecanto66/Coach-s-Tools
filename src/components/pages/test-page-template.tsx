@@ -25,7 +25,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 
@@ -429,49 +428,60 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           <CardContent>
             <div className="overflow-x-auto border rounded-md">
               <Table>
+                <colgroup>
+                  <col style={{ width: '50px' }} />
+                  <col style={{ width: '150px' }} />
+                  <col style={{ width: '150px' }} />
+                  <col style={{ width: '120px' }} />
+                  <col style={{ width: '160px' }} />
+                  <col style={{ width: '120px' }} />
+                  <col style={{ width: '160px' }} />
+                  <col style={{ width: '100px' }} />
+                  <col style={{ width: '60px' }} />
+                </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableHead className="w-[50px] text-center p-2 cursor-pointer" onClick={() => requestSaisieSort('index')}>
+                    <TableHead className="text-center p-2 cursor-pointer" onClick={() => requestSaisieSort('index')}>
                       <div className="flex items-center justify-center gap-1">
                           N° <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('nom')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('nom')}>
                        <div className="flex items-center gap-1">
                           Nom <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('prenom')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('prenom')}>
                        <div className="flex items-center gap-1">
                           Prénom <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>
                         <div className="flex items-center gap-1">
                             1er test <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
-                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>
                         <div className="flex items-center gap-1">
                             Date <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
-                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>
                          <div className="flex items-center gap-1">
                             2ème test <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
-                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
                          <div className="flex items-center gap-1">
                             Date <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
-                    <TableHead className="min-w-[100px] p-2 cursor-pointer" onClick={() => requestSaisieSort('moyenne')}>
+                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('moyenne')}>
                        <div className="flex items-center justify-center gap-1">
                           Moyenne <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="w-[60px] text-right p-2">Action</TableHead>
+                    <TableHead className="text-right p-2">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
