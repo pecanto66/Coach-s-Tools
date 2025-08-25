@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown } from "lucide-react"
+import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown, PlusCircle } from "lucide-react"
 import { usePlayerStore } from '@/store/joueur-store';
 import { useEvaluationStore, TestData, TestCategory } from '@/store/evaluation-store';
 import { useToast } from '@/hooks/use-toast';
@@ -44,8 +44,7 @@ type SortOrder = 'asc' | 'desc' | null;
 type SortKeySaisie = keyof TestData | 'index';
 type SortKeyRecap = 'nomPrenom' | string | 'moyenneGlobale';
 
-
-const TOTAL_ROWS = 30;
+const MAX_ROWS = 30;
 
 export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTemplateProps) {
   const { toast } = useToast();
@@ -83,40 +82,51 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     let combinedList: TestData[] = [];
 
     const dataMap = new Map<string, TestData>();
-    data.forEach(d => dataMap.set(d.playerId || d.id, d));
-
-    players.forEach(p => {
-      const rowData = dataMap.get(p.id) || {
-            id: `${pageCategory}-${p.id}-${currentTestKey}`, // Ensure unique ID per test
-            playerId: p.id,
-            nom: p.nom, 
-            prenom: p.prenom, 
-            test1: '', date1: '', test2: '', date2: '', moyenne: ''
-        };
-        combinedList.push({ ...rowData, nom: p.nom, prenom: p.prenom });
-        dataMap.delete(p.id);
+    data.forEach(d => {
+        if(d.playerId) dataMap.set(d.playerId, d);
+        else dataMap.set(d.id, d);
     });
 
-    dataMap.forEach(d => combinedList.push(d));
+    players.forEach(p => {
+      const rowData = dataMap.get(p.id);
+       const updatedRow = {
+          id: rowData?.id || `${pageCategory}-${p.id}-${currentTestKey}`, // Ensure unique ID per test
+          playerId: p.id,
+          nom: p.nom, 
+          prenom: p.prenom, 
+          test1: rowData?.test1 || '', 
+          date1: rowData?.date1 || '', 
+          test2: rowData?.test2 || '', 
+          date2: rowData?.date2 || '',
+          moyenne: ''
+       };
+       updatedRow.moyenne = calculateRowAverage(updatedRow);
+       combinedList.push(updatedRow);
+       dataMap.delete(p.id);
+    });
 
-    while(combinedList.length < TOTAL_ROWS) {
-        const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
-        combinedList.push({ 
-            id: manualId, playerId: '', nom: '', prenom: '', 
-            test1: '', date1: '', test2: '', date2: '', moyenne: ''
-        });
+    dataMap.forEach(d => {
+       if(!d.playerId) {
+         d.moyenne = calculateRowAverage(d);
+         combinedList.push(d);
+       }
+    });
+
+    if (combinedList.length === 0) {
+      const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
+      combinedList.push({
+        id: manualId, playerId: '', nom: '', prenom: '',
+        test1: '', date1: '', test2: '', date2: '', moyenne: ''
+      });
     }
-    
-    let dataWithAverages = combinedList.slice(0, TOTAL_ROWS).map(row => ({...row, moyenne: calculateRowAverage(row)}));
 
     // Apply sorting for Saisie table
     if (saisieSortConfig.order !== null) {
-      dataWithAverages.sort((a, b) => {
-        const aIndex = dataWithAverages.findIndex(item => item.id === a.id);
-        const bIndex = dataWithAverages.findIndex(item => item.id === b.id);
-        
-        let aValue = saisieSortConfig.key === 'index' ? aIndex : a[saisieSortConfig.key];
-        let bValue = saisieSortConfig.key === 'index' ? bIndex : b[saisieSortConfig.key];
+      const originalIndices = new Map(combinedList.map((item, index) => [item.id, index]));
+      
+      combinedList.sort((a, b) => {
+        let aValue = saisieSortConfig.key === 'index' ? originalIndices.get(a.id) : a[saisieSortConfig.key];
+        let bValue = saisieSortConfig.key === 'index' ? originalIndices.get(b.id) : b[saisieSortConfig.key];
 
         if (saisieSortConfig.key === 'moyenne' || saisieSortConfig.key === 'test1' || saisieSortConfig.key === 'test2') {
             const numA = parseFloat(aValue as string);
@@ -132,21 +142,21 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         if (typeof aValue === 'string' && typeof bValue === 'string') {
           return saisieSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         }
+        
+        if (saisieSortConfig.key === 'index') {
+          return saisieSortConfig.order === 'asc' ? (aValue as number) - (bValue as number) : (bValue as number) - (aValue as number);
+        }
 
         if (aValue === undefined || aValue === null || aValue === '') return saisieSortConfig.order === 'asc' ? 1 : -1;
         if (bValue === undefined || bValue === null || bValue === '') return saisieSortConfig.order === 'asc' ? -1 : 1;
         
-        if (saisieSortConfig.key === 'index') {
-          return saisieSortConfig.order === 'asc' ? aIndex - bIndex : bIndex - aIndex;
-        }
-
         if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
         if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1;
         return 0;
       });
     }
 
-    return dataWithAverages;
+    return combinedList;
   }, [currentTestKey, getTestData, players, pageCategory, calculateRowAverage, saisieSortConfig]);
 
   const handleTestSelection = (title: string, option: string) => {
@@ -170,7 +180,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         
         const nonEmptyData = updatedData.filter(d => 
             (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
-            d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== ''
+            d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
         );
         
         setTestData(currentTestKey, nonEmptyData);
@@ -185,11 +195,29 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const handleRowDelete = () => {
       if (!rowToDelete) return;
       const updatedData = displayData.filter(row => row.id !== rowToDelete.id)
-        .filter(d => (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== ''));
+        .filter(d => (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || !!d.playerId);
       setTestData(currentTestKey, updatedData);
       toast({title: "Ligne supprimée", description: `L'entrée pour ${rowToDelete.prenom} ${rowToDelete.nom} a été supprimée.`});
       setRowToDelete(null);
   };
+  
+  const handleAddRow = () => {
+    const currentData = getTestData(currentTestKey) || [];
+    if (currentData.length >= MAX_ROWS) {
+        toast({
+            variant: "destructive",
+            title: "Limite atteinte",
+            description: `Vous ne pouvez pas ajouter plus de ${MAX_ROWS} lignes.`
+        });
+        return;
+    }
+    const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
+    const newRow = { 
+        id: manualId, playerId: '', nom: '', prenom: '', 
+        test1: '', date1: '', test2: '', date2: '', moyenne: ''
+    };
+    setTestData(currentTestKey, [...currentData, newRow]);
+  }
 
   const requestSaisieSort = (key: SortKeySaisie) => {
     let order: SortOrder = 'asc';
@@ -491,6 +519,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                   ))}
                 </TableBody>
               </Table>
+            </div>
+             <div className="mt-4">
+                <Button 
+                    onClick={handleAddRow} 
+                    variant="outline" 
+                    disabled={displayData.length >= MAX_ROWS}
+                >
+                    <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une ligne
+                </Button>
             </div>
           </CardContent>
         </Card>
