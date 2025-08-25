@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ChevronDown, RotateCw, Trash2, Loader2, BarChart } from "lucide-react"
+import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown } from "lucide-react"
 import { usePlayerStore } from '@/store/joueur-store';
 import { useEvaluationStore, TestData, TestCategory } from '@/store/evaluation-store';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +40,11 @@ interface TestPageTemplateProps {
   };
 }
 
+type SortOrder = 'asc' | 'desc' | null;
+type SortKeySaisie = keyof TestData | 'index';
+type SortKeyRecap = 'nomPrenom' | string | 'moyenneGlobale';
+
+
 const TOTAL_ROWS = 30;
 
 export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTemplateProps) {
@@ -54,6 +59,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const [selectedTestTitle, setSelectedTestTitle] = useState(Object.keys(tests)[0]);
   const [selectedTestOption, setSelectedTestOption] = useState(tests[Object.keys(tests)[0] as keyof typeof tests][0]);
   const [isClient, setIsClient] = useState(false);
+  const [saisieSortConfig, setSaisieSortConfig] = useState<{ key: SortKeySaisie; order: SortOrder }>({ key: 'index', order: 'asc' });
+  const [recapSortConfig, setRecapSortConfig] = useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
 
   useEffect(() => {
@@ -79,7 +86,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     data.forEach(d => dataMap.set(d.playerId || d.id, d));
 
     players.forEach(p => {
-        const rowData = dataMap.get(p.id) || {
+      const rowData = dataMap.get(p.id) || {
             id: `${pageCategory}-${p.id}-${Date.now()}`,
             playerId: p.id,
             nom: p.nom, 
@@ -100,12 +107,47 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         });
     }
     
-    return combinedList.slice(0, TOTAL_ROWS).map(row => ({...row, moyenne: calculateRowAverage(row)}));
-  }, [currentTestKey, getTestData, players, pageCategory, calculateRowAverage]);
+    let dataWithAverages = combinedList.slice(0, TOTAL_ROWS).map(row => ({...row, moyenne: calculateRowAverage(row)}));
+
+    // Apply sorting for Saisie table
+    if (saisieSortConfig.order !== null) {
+      dataWithAverages.sort((a, b) => {
+        const aValue = saisieSortConfig.key === 'index' ? dataWithAverages.findIndex(item => item.id === a.id) : a[saisieSortConfig.key];
+        const bValue = saisieSortConfig.key === 'index' ? dataWithAverages.findIndex(item => item.id === b.id) : b[saisieSortConfig.key];
+
+        if (saisieSortConfig.key === 'moyenne' || saisieSortConfig.key === 'test1' || saisieSortConfig.key === 'test2') {
+            const numA = parseFloat(aValue as string);
+            const numB = parseFloat(bValue as string);
+
+            if (isNaN(numA) && isNaN(numB)) return 0;
+            if (isNaN(numA)) return saisieSortConfig.order === 'asc' ? 1 : -1;
+            if (isNaN(numB)) return saisieSortConfig.order === 'asc' ? -1 : 1;
+
+            return saisieSortConfig.order === 'asc' ? numA - numB : numB - numA;
+        }
+
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+          return saisieSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+        }
+
+        if (aValue === undefined || aValue === null) return saisieSortConfig.order === 'asc' ? 1 : -1;
+        if (bValue === undefined || bValue === null) return saisieSortConfig.order === 'asc' ? -1 : 1;
+
+        if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
+        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return dataWithAverages;
+  }, [currentTestKey, getTestData, players, pageCategory, calculateRowAverage, saisieSortConfig]);
 
   const handleTestSelection = (title: string, option: string) => {
     setSelectedTestTitle(title);
     setSelectedTestOption(option);
+    // Reset sort config when test changes
+    setSaisieSortConfig({ key: 'index', order: 'asc' });
+    setRecapSortConfig({ key: 'nomPrenom', order: 'asc' });
   };
   
  const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
@@ -114,8 +156,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
     if (rowIndex !== -1) {
         const updatedRow = { ...updatedData[rowIndex], [field]: value };
-        const newAverage = calculateRowAverage(updatedRow);
-        updatedRow.moyenne = newAverage;
+        
+        updatedRow.moyenne = calculateRowAverage(updatedRow);
+
         updatedData[rowIndex] = updatedRow;
         
         const nonEmptyData = updatedData.filter(d => 
@@ -141,11 +184,29 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       setRowToDelete(null);
   };
 
+  const requestSaisieSort = (key: SortKeySaisie) => {
+    let order: SortOrder = 'asc';
+    if (saisieSortConfig.key === key && saisieSortConfig.order === 'asc') {
+      order = 'desc';
+    } else if (saisieSortConfig.key === key && saisieSortConfig.order === 'desc') {
+        order = null; // Reset sorting
+    }
+    setSaisieSortConfig({ key, order });
+  };
+
+   const requestRecapSort = (key: SortKeyRecap) => {
+    let order: SortOrder = 'asc';
+    if (recapSortConfig.key === key && recapSortConfig.order === 'asc') {
+      order = 'desc';
+    } else if (recapSortConfig.key === key && recapSortConfig.order === 'desc') {
+        order = null; // Reset sorting
+    }
+    setRecapSortConfig({ key, order });
+  };
+
   const rankedData = useMemo(() => {
-    return displayData
-      .filter(row => row.moyenne !== '' && ((row.nom && row.nom.trim() !== '') || (row.prenom && row.prenom.trim() !== '')))
-      .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
-  }, [displayData]);
+      return displayData.filter(row => row.moyenne !== '' && ((row.nom && row.nom.trim() !== '') || (row.prenom && row.prenom.trim() !== ''))).sort((a,b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
+  }, [displayData]); 
 
   const summaryData = useMemo(() => {
     const allPlayersFromStore = players;
@@ -177,17 +238,47 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
         testData.forEach(row => {
             const playerKey = row.playerId || row.id;
-            if (allCategoryPlayers.has(playerKey)) {
+            const playerInfo = allCategoryPlayers.get(playerKey);
+            if (playerInfo) {
                 const avg = parseFloat(calculateRowAverage(row));
                 if (!isNaN(avg)) {
-                    allCategoryPlayers.get(playerKey)!.averages.set(testName, avg);
+                    playerInfo.averages.set(testName, avg);
                 }
             }
         });
     });
     
-    return Array.from(allCategoryPlayers.values()).filter(p => p.averages.size > 0);
-  }, [getTestData, pageCategory, tests, calculateRowAverage, players, displayData]);
+    let summaryList = Array.from(allCategoryPlayers.values()).filter(p => p.averages.size > 0);
+
+    // Apply sorting for Recap table
+    if (recapSortConfig.order !== null) {
+        summaryList.sort((a, b) => {
+            let aValue: any;
+            let bValue: any;
+
+            if (recapSortConfig.key === 'nomPrenom') {
+                aValue = `${a.prenom || ''} ${a.nom || ''}`.trim();
+                bValue = `${b.prenom || ''} ${b.nom || ''}`.trim();
+                 if (typeof aValue === 'string' && typeof bValue === 'string') {
+                    return recapSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+                }
+            } else if (recapSortConfig.key === 'moyenneGlobale') {
+                aValue = a.averages.size > 0 ? (Array.from(a.averages.values()).reduce((sum, current) => sum + current, 0) / a.averages.size) : -Infinity;
+                bValue = b.averages.size > 0 ? (Array.from(b.averages.values()).reduce((sum, current) => sum + current, 0) / b.averages.size) : -Infinity;
+                 return recapSortConfig.order === 'asc' ? aValue - bValue : bValue - aValue;
+            } else {
+                // Sorting by specific test average
+                aValue = a.averages.has(recapSortConfig.key) ? a.averages.get(recapSortConfig.key)! : -Infinity;
+                bValue = b.averages.has(recapSortConfig.key) ? b.averages.get(recapSortConfig.key)! : -Infinity;
+                 return recapSortConfig.order === 'asc' ? aValue - bValue : bValue - aValue;
+            }
+
+            return 0; // Should not reach here for 'nomPrenom' or 'moyenneGlobale'
+        });
+    }
+
+    return summaryList;
+  }, [getTestData, pageCategory, tests, calculateRowAverage, players, recapSortConfig]);
 
   const teamAveragesByTest = useMemo(() => {
     const averages = new Map<string, { total: number; count: number }>();
@@ -220,257 +311,286 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
   return (
     <>
-    <AlertDialog open={!!rowToDelete} onOpenChange={(open) => !open && setRowToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action supprimera la ligne de test pour {rowToDelete?.prenom} {rowToDelete?.nom}. Cette action est irréversible.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRowDelete}>Confirmer</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+      <AlertDialog open={!!rowToDelete} onOpenChange={(open) => !open && setRowToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Cette action supprimera la ligne de test pour {rowToDelete?.prenom} {rowToDelete?.nom}. Cette action est irréversible.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction onClick={handleRowDelete}>Confirmer</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
 
-    <div className="flex flex-col gap-8">
-      <h1 className="text-3xl font-bold tracking-tight">{pageTitle}</h1>
-      
-      <Card>
-        <CardHeader>
-            <CardTitle>Sélection du Test</CardTitle>
-            <CardDescription>Choisissez une catégorie et un test spécifique à évaluer.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-end gap-4 mb-6">
-            {Object.entries(tests).map(([title, options]) => (
-              <DropdownMenu key={title}>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="capitalize">
-                    {title} <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  {options.map(option => (
-                    <DropdownMenuItem key={option} onSelect={() => handleTestSelection(title, option)}>
-                      {option}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-4 p-4 border rounded-md bg-muted/50">
-            <div className="flex-1 min-w-[200px] space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Titre</label>
-              <Input readOnly value={selectedTestTitle} placeholder="Catégorie du test..." className="bg-background capitalize" />
-            </div>
-            <div className="flex-1 min-w-[300px] space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Test</label>
-              <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-            <div className="flex justify-between items-center">
-                <div>
-                    <CardTitle>Saisie des Résultats</CardTitle>
-                    <CardDescription>Entrez les performances de chaque joueur pour le test : <span className='font-semibold'>{selectedTestOption}</span></CardDescription>
-                </div>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                       <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" />Réinitialiser</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                        <AlertDialogTitle>Réinitialiser ce tableau ?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Cette action effacera toutes les données de test pour "{selectedTestOption}". Cette action est irréversible.
-                        </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                        <AlertDialogCancel>Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead className="w-[50px] text-center p-2">N°</TableHead>
-                  <TableHead className="min-w-[150px] p-2">Nom</TableHead>
-                  <TableHead className="min-w-[150px] p-2">Prénom</TableHead>
-                  <TableHead className="min-w-[120px] p-2">1er test</TableHead>
-                  <TableHead className="min-w-[180px] p-2">Date</TableHead>
-                  <TableHead className="min-w-[120px] p-2">2ème test</TableHead>
-                  <TableHead className="min-w-[180px] p-2">Date</TableHead>
-                  <TableHead className="min-w-[100px] p-2">Moyenne</TableHead>
-                  <TableHead className="w-[60px] text-right p-2">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {displayData.map((row, index) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="text-center text-muted-foreground p-2">{index + 1}</TableCell>
-                    <TableCell className="p-1">
-                      <Input 
-                        placeholder="Nom"
-                        defaultValue={row.nom} 
-                        onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
-                        readOnly={!!row.playerId}
-                      />
-                    </TableCell>
-                    <TableCell className="p-1">
-                       <Input 
-                        placeholder="Prénom"
-                        defaultValue={row.prenom} 
-                        onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
-                        readOnly={!!row.playerId}
-                      />
-                    </TableCell>
-                    <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/50"/>
-                    </TableCell>
-                    <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/50"/>
-                    </TableCell>
-                    <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/50"/>
-                    </TableCell>
-                     <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
-                    </TableCell>
-                    <TableCell className="p-1">
-                      <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none pl-1" placeholder="-" />
-                    </TableCell>
-                    <TableCell className="text-right p-1">
-                        <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <Card>
+      <div className="flex flex-col gap-8">
+        <h1 className="text-3xl font-bold tracking-tight">{pageTitle}</h1>
+        
+        <Card>
           <CardHeader>
-              <CardTitle>Classement du Test : {selectedTestOption}</CardTitle>
-              <CardDescription>Classement basé sur la moyenne des deux sessions pour le test sélectionné.</CardDescription>
+              <CardTitle>Sélection du Test</CardTitle>
+              <CardDescription>Choisissez une catégorie et un test spécifique à évaluer.</CardDescription>
           </CardHeader>
           <CardContent>
-             <div className="border rounded-md">
-              <Table>
-                  <TableHeader>
-                      <TableRow>
-                          <TableHead className="w-[80px] text-center">Classement</TableHead>
-                          <TableHead>Nom & Prénom</TableHead>
-                          <TableHead className="text-right">Moyenne</TableHead>
-                      </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rankedData.map((item, index) => (
-                        <TableRow key={item.id} className={index === 0 ? "bg-emerald-500/10" : ""}>
-                            <TableCell className="font-bold text-lg text-center">{index + 1}</TableCell>
-                            <TableCell>{item.prenom} {item.nom}</TableCell>
-                            <TableCell className="font-semibold text-right">{item.moyenne}</TableCell>
-                        </TableRow>
+            <div className="flex flex-wrap items-end gap-4 mb-6">
+              {Object.entries(tests).map(([title, options]) => (
+                <DropdownMenu key={title}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="capitalize">
+                      {title} <ChevronDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {options.map(option => (
+                      <DropdownMenuItem key={option} onSelect={() => handleTestSelection(title, option)}>
+                        {option}
+                      </DropdownMenuItem>
                     ))}
-                    {rankedData.length === 0 && (
-                        <TableRow>
-                            <TableCell colSpan={3} className="text-center h-24 text-muted-foreground">Aucune moyenne calculée pour le moment.</TableCell>
-                        </TableRow>
-                    )}
-                  </TableBody>
-              </Table>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-4 p-4 border rounded-md bg-muted/50">
+              <div className="flex-1 min-w-[200px] space-y-1">
+                <label className="text-sm font-medium text-muted-foreground">Titre</label>
+                <Input readOnly value={selectedTestTitle} placeholder="Catégorie du test..." className="bg-background capitalize" />
               </div>
+              <div className="flex-1 min-w-[300px] space-y-1">
+                <label className="text-sm font-medium text-muted-foreground">Test</label>
+                <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
+              </div>
+            </div>
           </CardContent>
-           <CardFooter>
-                <p className="text-sm text-muted-foreground">Total de {rankedData.length} joueurs classés.</p>
-           </CardFooter>
-      </Card>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><BarChart />Récapitulatif des Moyennes Générales</CardTitle>
-          <CardDescription>
-            Vue d'ensemble des moyennes pour chaque joueur sur l'ensemble des tests de la catégorie {pageTitle}.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto border rounded-md">
-            <Table>
+        <Card>
+          <CardHeader>
+              <div className="flex justify-between items-center">
+                  <div>
+                      <CardTitle>Saisie des Résultats</CardTitle>
+                      <CardDescription>Entrez les performances de chaque joueur pour le test : <span className='font-semibold'>{selectedTestOption}</span></CardDescription>
+                  </div>
+                  <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                         <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" />Réinitialiser</Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                          <AlertDialogHeader>
+                          <AlertDialogTitle>Réinitialiser ce tableau ?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                              Cette action effacera toutes les données de test pour "{selectedTestOption}". Cette action est irréversible.
+                          </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                          <AlertDialogCancel>Annuler</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+                          </AlertDialogFooter>
+                      </AlertDialogContent>
+                  </AlertDialog>
+              </div>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto border rounded-md">
+              <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableHead rowSpan={2} className="sticky left-0 bg-muted/50 p-2 align-bottom border-b border-r min-w-[200px] z-20">Nom & Prénom</TableHead>
-                    {Object.entries(tests).map(([category, testItems]) => (
-                      <TableHead key={category} colSpan={testItems.length} className="p-2 text-center capitalize border-b border-r">{category}</TableHead>
-                    ))}
-                    <TableHead rowSpan={2} className="sticky right-0 bg-muted/50 p-2 font-bold text-primary text-center align-bottom border-b z-20">Moyenne Globale</TableHead>
-                  </TableRow>
-                  <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    {Object.values(tests).flat().map(testName => (
-                      <TableHead key={testName} className="p-2 min-w-[150px] text-center font-normal border-r">{testName}</TableHead>
-                    ))}
+                    <TableHead className="w-[50px] text-center p-2 cursor-pointer" onClick={() => requestSaisieSort('index')}>
+                      <div className="flex items-center justify-center gap-1">
+                          N° {saisieSortConfig.key === 'index' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                      </div>
+                    </TableHead>
+                    <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('nom')}>
+                       <div className="flex items-center gap-1">
+                          Nom {saisieSortConfig.key === 'nom' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                      </div>
+                    </TableHead>
+                    <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('prenom')}>
+                       <div className="flex items-center gap-1">
+                          Prénom {saisieSortConfig.key === 'prenom' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                      </div>
+                    </TableHead>
+                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>1er test {saisieSortConfig.key === 'test1' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
+                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>Date {saisieSortConfig.key === 'date1' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
+                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>2ème test {saisieSortConfig.key === 'test2' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
+                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>Date {saisieSortConfig.key === 'date2' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
+                    <TableHead className="min-w-[100px] p-2 cursor-pointer" onClick={() => requestSaisieSort('moyenne')}>
+                       <div className="flex items-center justify-center gap-1">
+                          Moyenne {saisieSortConfig.key === 'moyenne' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                      </div>
+                    </TableHead>
+                    <TableHead className="w-[60px] text-right p-2">Action</TableHead>{/* Action column not sortable */}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {summaryData.length > 0 ? (
-                        <>
-                          {summaryData.map(playerData => {
-                             const playerAverages = Array.from(playerData.averages.values());
-                             const globalAverage = playerAverages.length > 0 ? (playerAverages.reduce((a, b) => a + b, 0) / playerAverages.length) : 0;
-                             return (
-                              <TableRow key={playerData.id}>
-                                  <TableCell className="sticky left-0 bg-background/95 backdrop-blur-sm font-semibold p-2 border-r z-10">
-                                    {`${playerData.prenom || ''} ${playerData.nom || ''}`.trim()}
-                                  </TableCell>
-                                  {Object.values(tests).flat().map(testName => (
-                                      <TableCell key={testName} className="text-center p-2 border-r">
-                                          {playerData.averages.has(testName) ? playerData.averages.get(testName)!.toFixed(2) : '-'}
-                                      </TableCell>
-                                  ))}
-                                  <TableCell className="sticky right-0 bg-background/95 backdrop-blur-sm font-bold text-primary text-center p-2 z-10">
-                                    {globalAverage > 0 ? globalAverage.toFixed(2) : '-'}
-                                  </TableCell>
-                              </TableRow>
-                             )
-                          })}
-                          <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableCell className="sticky left-0 bg-muted/50 font-bold p-2 border-r z-20">Moyenne de l'Équipe</TableCell>
-                            {Object.values(tests).flat().map(testName => (
-                                <TableCell key={testName} className="text-center font-bold p-2 border-r">
-                                    {teamAveragesByTest.has(testName) ? teamAveragesByTest.get(testName)!.toFixed(2) : '-'}
-                                </TableCell>
-                            ))}
-                            <TableCell className="sticky right-0 bg-muted/50 font-bold p-2 z-20"></TableCell>
-                          </TableRow>
-                        </>
-                    ) : (
-                        <TableRow>
-                            <TableCell colSpan={Object.values(tests).flat().length + 2} className="h-24 text-center text-muted-foreground">
-                                Aucune donnée d'évaluation disponible pour ce récapitulatif.
-                            </TableCell>
-                        </TableRow>
-                    )}
+                  {displayData.map((row, index) => (
+                    <TableRow key={row.id}>
+                      <TableCell className="text-center text-muted-foreground p-2">{index + 1}</TableCell>
+                      <TableCell className="p-1">
+                        <Input 
+                          placeholder="Nom"
+                          defaultValue={row.nom} 
+                          onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
+                          className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
+                          readOnly={!!row.playerId}
+                        />
+                      </TableCell>
+                      <TableCell className="p-1">
+                         <Input 
+                          placeholder="Prénom"
+                          defaultValue={row.prenom} 
+                          onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
+                          className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
+                          readOnly={!!row.playerId}
+                        />
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/50"/>
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/50"/>
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/50"/>
+                      </TableCell>
+                       <TableCell className="p-1">
+                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center" placeholder="-" />
+                      </TableCell>
+                      <TableCell className="text-right p-1">
+                          <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Classement du Test : {selectedTestOption}</CardTitle>
+                <CardDescription>Classement basé sur la moyenne des deux sessions pour le test sélectionné.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <div className="border rounded-md">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="w-[80px] text-center">Classement</TableHead>
+                            <TableHead>Nom & Prénom</TableHead>
+                            <TableHead className="text-right">Moyenne</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rankedData.map((item, index) => (
+                          <TableRow key={item.id} className={index === 0 ? "bg-emerald-500/10" : ""}>
+                              <TableCell className="font-bold text-lg text-center">{index + 1}</TableCell>
+                              <TableCell>{item.prenom} {item.nom}</TableCell>
+                              <TableCell className="font-semibold text-right">{item.moyenne}</TableCell>
+                          </TableRow>
+                      ))}
+                      {rankedData.length === 0 && (
+                          <TableRow>
+                              <TableCell colSpan={3} className="text-center h-24 text-muted-foreground">Aucune moyenne calculée pour le moment.</TableCell>
+                          </TableRow>
+                      )}
+                    </TableBody>
+                </Table>
+                </div>
+            </CardContent>
+             <CardFooter>
+                  <p className="text-sm text-muted-foreground">Total de {rankedData.length} joueurs classés.</p>
+             </CardFooter>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><BarChart />Récapitulatif des Moyennes Générales</CardTitle>
+            <CardDescription>
+              Vue d'ensemble des moyennes pour chaque joueur sur l'ensemble des tests de la catégorie {pageTitle}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto border rounded-md">
+              <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                      <TableHead rowSpan={2} className="sticky left-0 bg-muted/50 p-2 align-bottom border-b border-r min-w-[200px] z-20 cursor-pointer" onClick={() => requestRecapSort('nomPrenom')}>
+                          <div className="flex items-center gap-1">
+                              Nom & Prénom {recapSortConfig.key === 'nomPrenom' && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          </div>
+                      </TableHead>
+                      {Object.entries(tests).map(([category, testItems]) => (
+                        <TableHead key={category} colSpan={testItems.length} className="p-2 text-center capitalize border-b border-r">{category}</TableHead>
+                      ))}
+                      <TableHead rowSpan={2} className="sticky right-0 bg-muted/50 p-2 font-bold text-primary text-center align-bottom border-b z-20 cursor-pointer" onClick={() => requestRecapSort('moyenneGlobale')}>
+                           <div className="flex items-center justify-center gap-1">
+                              Moyenne Globale {recapSortConfig.key === 'moyenneGlobale' && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                           </div>
+                      </TableHead>
+                    </TableRow>
+                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                      {Object.values(tests).flat().map(testName => (
+                        <TableHead key={testName} className="p-2 min-w-[150px] text-center font-normal border-r cursor-pointer" onClick={() => requestRecapSort(testName)}>
+                          <div className="flex items-center justify-center gap-1">
+                            {testName}
+                            {recapSortConfig.key === testName && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          </div>
+                          </TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                      {summaryData.length > 0 ? (
+                          <>
+                            {summaryData.map(playerData => {
+                               const playerAverages = Array.from(playerData.averages.values());
+                               const globalAverage = playerAverages.length > 0 ? (playerAverages.reduce((a, b) => a + b, 0) / playerAverages.length) : 0;
+                               return (
+                                <TableRow key={playerData.id}>
+                                    <TableCell className="sticky left-0 bg-background/95 backdrop-blur-sm font-semibold p-2 border-r z-10">
+                                      {`${playerData.prenom || ''} ${playerData.nom || ''}`.trim()}
+                                    </TableCell>
+                                    {Object.values(tests).flat().map(testName => (
+                                        <TableCell key={testName} className="text-center p-2 border-r">
+                                            {playerData.averages.has(testName) ? playerData.averages.get(testName)!.toFixed(2) : '-'}
+                                        </TableCell>
+                                    ))}
+                                    <TableCell className="sticky right-0 bg-background/95 backdrop-blur-sm font-bold text-primary text-center p-2 z-10">
+                                      {globalAverage > 0 ? globalAverage.toFixed(2) : '-'}
+                                    </TableCell>
+                                </TableRow>
+                               )
+                            })}
+                            <TableRow className="bg-muted/50 hover:bg-muted/50">
+                              <TableCell className="sticky left-0 bg-muted/50 font-bold p-2 border-r z-20">Moyenne de l'Équipe</TableCell>
+                              {Object.values(tests).flat().map(testName => (
+                                  <TableCell key={testName} className="text-center font-bold p-2 border-r">
+                                      {teamAveragesByTest.has(testName) ? teamAveragesByTest.get(testName)!.toFixed(2) : '-'}
+                                  </TableCell>
+                              ))}
+                              <TableCell className="sticky right-0 bg-muted/50 font-bold p-2 z-20"></TableCell>
+                            </TableRow>
+                          </>
+                      ) : (
+                          <TableRow>
+                              <TableCell colSpan={Object.values(tests).flat().length + 2} className="h-24 text-center text-muted-foreground">
+                                  Aucune donnée d'évaluation disponible pour ce récapitulatif.
+                              </TableCell>
+                          </TableRow>
+                      )}
+                  </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </>
   );
 }
