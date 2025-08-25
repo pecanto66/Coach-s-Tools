@@ -62,56 +62,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const currentTestKey = useMemo(() => `${pageCategory}_${selectedTestOption.replace(/\s+/g, '-')}`, [pageCategory, selectedTestOption]);
 
-  // This is the source of truth for the editable table.
-  const displayData = useMemo(() => {
-    const data = getTestData(currentTestKey) || [];
-    let combinedList: TestData[] = [];
-
-    const dataMap = new Map<string, TestData>();
-    data.forEach(d => dataMap.set(d.playerId || d.id, d));
-
-    // Sync with global players list
-    players.forEach(p => {
-        if (dataMap.has(p.id)) {
-            const existingData = dataMap.get(p.id)!;
-            combinedList.push({ ...existingData, nom: p.nom, prenom: p.prenom });
-            dataMap.delete(p.id);
-        } else {
-            combinedList.push({ 
-                id: `${pageCategory}-${p.id}-${Date.now()}`,
-                playerId: p.id,
-                nom: p.nom, 
-                prenom: p.prenom, 
-                test1: '', date1: '', test2: '', date2: '', moyenne: ''
-            });
-        }
-    });
-
-    // Add remaining manual entries from data that weren't matched with a player
-    dataMap.forEach(d => combinedList.push(d));
-
-    // Fill up to TOTAL_ROWS
-    while(combinedList.length < TOTAL_ROWS) {
-        const manualId = `${pageCategory}-manual-${combinedList.length + 1}-${Date.now()}`;
-        if(!combinedList.some(p => p.id === manualId)){
-           combinedList.push({ 
-                id: manualId, 
-                playerId: '',
-                nom: '', 
-                prenom: '', 
-                test1: '', date1: '', test2: '', date2: '', moyenne: ''
-           });
-        }
-    }
-    return combinedList.slice(0, TOTAL_ROWS);
-  }, [getTestData, currentTestKey, pageCategory, players, evalHydrated, playersHydrated]);
-
-
-  const handleTestSelection = (title: string, option: string) => {
-    setSelectedTestTitle(title);
-    setSelectedTestOption(option);
-  };
-  
   const calculateRowAverage = useCallback((row: TestData): string => {
       const test1 = parseFloat(row.test1 as string);
       const test2 = parseFloat(row.test2 as string);
@@ -121,26 +71,55 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       return '';
   }, []);
 
+  const displayData = useMemo(() => {
+    const data = getTestData(currentTestKey) || [];
+    let combinedList: TestData[] = [];
+
+    const dataMap = new Map<string, TestData>();
+    data.forEach(d => dataMap.set(d.playerId || d.id, d));
+
+    players.forEach(p => {
+        const rowData = dataMap.get(p.id) || {
+            id: `${pageCategory}-${p.id}-${Date.now()}`,
+            playerId: p.id,
+            nom: p.nom, 
+            prenom: p.prenom, 
+            test1: '', date1: '', test2: '', date2: '', moyenne: ''
+        };
+        combinedList.push({ ...rowData, nom: p.nom, prenom: p.prenom });
+        dataMap.delete(p.id);
+    });
+
+    dataMap.forEach(d => combinedList.push(d));
+
+    while(combinedList.length < TOTAL_ROWS) {
+        const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
+        combinedList.push({ 
+            id: manualId, playerId: '', nom: '', prenom: '', 
+            test1: '', date1: '', test2: '', date2: '', moyenne: ''
+        });
+    }
+    
+    return combinedList.slice(0, TOTAL_ROWS).map(row => ({...row, moyenne: calculateRowAverage(row)}));
+  }, [currentTestKey, getTestData, players, pageCategory, calculateRowAverage]);
+
+  const handleTestSelection = (title: string, option: string) => {
+    setSelectedTestTitle(title);
+    setSelectedTestOption(option);
+  };
+  
  const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
-    const currentData = getTestData(currentTestKey) || [];
-    let updatedData = [...displayData]; // Work with a mutable copy of what's on screen
+    let updatedData = [...displayData]; 
     const rowIndex = updatedData.findIndex(row => row.id === id);
 
     if (rowIndex !== -1) {
-        // Create a new object for the updated row
         const updatedRow = { ...updatedData[rowIndex], [field]: value };
-        
-        // Recalculate average on data change
         const newAverage = calculateRowAverage(updatedRow);
         updatedRow.moyenne = newAverage;
-        
-        // Replace the old row with the updated one
         updatedData[rowIndex] = updatedRow;
-
-        // Filter out fully empty rows from what we will save
+        
         const nonEmptyData = updatedData.filter(d => 
-            (d.nom && d.nom.trim() !== '') || 
-            (d.prenom && d.prenom.trim() !== '') || 
+            (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
             d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== ''
         );
         
@@ -155,7 +134,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const handleRowDelete = () => {
       if (!rowToDelete) return;
-      const updatedData = displayData.filter(row => row.id !== rowToDelete.id);
+      const updatedData = displayData.filter(row => row.id !== rowToDelete.id)
+        .filter(d => (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== ''));
       setTestData(currentTestKey, updatedData);
       toast({title: "Ligne supprimée", description: `L'entrée pour ${rowToDelete.prenom} ${rowToDelete.nom} a été supprimée.`});
       setRowToDelete(null);
@@ -163,17 +143,14 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
   const rankedData = useMemo(() => {
     return displayData
-      .map(row => ({...row, moyenne: calculateRowAverage(row)}))
       .filter(row => row.moyenne !== '' && ((row.nom && row.nom.trim() !== '') || (row.prenom && row.prenom.trim() !== '')))
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
-  }, [displayData, calculateRowAverage]);
+  }, [displayData]);
 
   const summaryData = useMemo(() => {
-    const allCategoryPlayers = new Map<string, { id: string; nom: string; prenom: string; averages: Map<string, number> }>();
     const allPlayersFromStore = players;
     const allManualPlayers = new Map<string, { id: string; nom: string; prenom: string }>();
 
-    // First pass: collect all players from all test data to include manual entries
     Object.values(tests).flat().forEach(testName => {
         const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
         const dataForTest = getTestData(testKey) || [];
@@ -183,10 +160,10 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             }
         });
     });
-    
-    const combinedPlayerList = [...allPlayersFromStore, ...Array.from(allManualPlayers.values())];
 
-    // Initialize map for all players
+    const combinedPlayerList = [...allPlayersFromStore, ...Array.from(allManualPlayers.values())];
+    const allCategoryPlayers = new Map<string, { id: string; nom: string; prenom: string; averages: Map<string, number> }>();
+
     combinedPlayerList.forEach(p => {
       const playerKey = p.id;
       if (!allCategoryPlayers.has(playerKey)) {
@@ -194,7 +171,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       }
     });
 
-    // Second pass: populate averages
     Object.values(tests).flat().forEach(testName => {
         const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
         const testData = getTestData(testKey) || [];
@@ -209,9 +185,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             }
         });
     });
-
+    
     return Array.from(allCategoryPlayers.values()).filter(p => p.averages.size > 0);
-  }, [getTestData, pageCategory, tests, calculateRowAverage, players]);
+  }, [getTestData, pageCategory, tests, calculateRowAverage, players, displayData]);
 
   const teamAveragesByTest = useMemo(() => {
     const averages = new Map<string, { total: number; count: number }>();
@@ -350,7 +326,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Nom"
                         defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-10", !row.playerId && "bg-background/50")}
+                        className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
                         readOnly={!!row.playerId}
                       />
                     </TableCell>
@@ -359,7 +335,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Prénom"
                         defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-10", !row.playerId && "bg-background/50")}
+                        className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
                         readOnly={!!row.playerId}
                       />
                     </TableCell>
@@ -376,7 +352,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                       <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input readOnly value={calculateRowAverage(row)} className="font-bold border-transparent bg-transparent shadow-none pl-1" placeholder="-" />
+                      <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none pl-1" placeholder="-" />
                     </TableCell>
                     <TableCell className="text-right p-1">
                         <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
