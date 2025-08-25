@@ -44,7 +44,6 @@ type SortOrder = 'asc' | 'desc' | null;
 type SortKeySaisie = keyof TestData | 'index';
 type SortKeyRecap = 'nomPrenom' | string | 'moyenneGlobale';
 
-const MAX_ROWS = 30;
 
 export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTemplateProps) {
   const { toast } = useToast();
@@ -167,29 +166,38 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
  const handleInputChange = (id: string, field: keyof Omit<TestData, 'id'>, value: string | number) => {
     let currentData = getTestData(currentTestKey) || [];
-    const rowIndex = currentData.findIndex(row => row.id === id);
-
     let updatedRow;
-    if (rowIndex !== -1) {
-        updatedRow = { ...currentData[rowIndex], [field]: value };
+    
+    // Find if the row exists in displayData first to get a complete object if it's a new entry
+    const displayRow = displayData.find(row => row.id === id);
+    if (!displayRow) return;
+
+    const existingDataIndex = currentData.findIndex(row => row.id === id);
+    if (existingDataIndex !== -1) {
+        updatedRow = { ...currentData[existingDataIndex], [field]: value };
     } else {
-       // This case handles players from the global store who don't have an entry for this test yet.
-       const playerFromDisplay = displayData.find(p => p.id === id);
-       if (!playerFromDisplay) return; // Should not happen
-       
-       const newRow: TestData = {
-           ...playerFromDisplay,
-           test1: '', date1: '', test2: '', date2: '', moyenne: '' // Default empty values
-       };
-       updatedRow = { ...newRow, [field]: value };
-       currentData.push(updatedRow);
+        // This is a new entry (likely from player store), use the structure from displayData
+        updatedRow = { ...displayRow, [field]: value };
     }
     
+    // Always recalculate the average
     updatedRow.moyenne = calculateRowAverage(updatedRow);
 
-    const finalData = currentData.map(d => d.id === id ? updatedRow : d).filter(d => 
-        (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
-        d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
+    // Update or add the row to our data
+    let finalData;
+    if (existingDataIndex !== -1) {
+        finalData = currentData.map(d => d.id === id ? updatedRow : d);
+    } else {
+        finalData = [...currentData, updatedRow];
+    }
+    
+    // Filter out rows that are completely empty AND not linked to a player
+    finalData = finalData.filter(d => 
+        d.playerId ||
+        (d.nom && d.nom.trim() !== '') || 
+        (d.prenom && d.prenom.trim() !== '') || 
+        (d.test1 !== '') || (d.test2 !== '') || 
+        (d.date1 !== '') || (d.date2 !== '')
     );
     
     setTestData(currentTestKey, finalData);
@@ -214,30 +222,32 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   };
   
   const handleAddRow = () => {
-    const currentData = getTestData(currentTestKey) || [];
-    const totalRows = displayData.length;
-    if (totalRows >= MAX_ROWS) {
-        toast({
-            variant: "destructive",
-            title: "Limite atteinte",
-            description: `Vous ne pouvez pas ajouter plus de ${MAX_ROWS} lignes.`
-        });
-        return;
-    }
-    const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
-    const newRow: TestData = { 
-        id: manualId, 
-        playerId: '', 
-        nom: '', 
-        prenom: '', 
-        test1: '', 
-        date1: '', 
-        test2: '', 
-        date2: '', 
-        moyenne: ''
-    };
-    setTestData(currentTestKey, [...currentData, newRow]);
+      const totalRows = displayData.length;
+      if (totalRows >= 30) {
+          toast({
+              variant: "destructive",
+              title: "Limite atteinte",
+              description: `Vous ne pouvez pas ajouter plus de 30 lignes.`
+          });
+          return;
+      }
+      
+      const currentData = getTestData(currentTestKey) || [];
+      const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
+      const newRow: TestData = { 
+          id: manualId, 
+          playerId: '', 
+          nom: '', 
+          prenom: '', 
+          test1: '', 
+          date1: '', 
+          test2: '', 
+          date2: '', 
+          moyenne: ''
+      };
+      setTestData(currentTestKey, [...currentData, newRow]);
   }
+
 
   const requestSaisieSort = (key: SortKeySaisie) => {
     let order: SortOrder = 'asc';
@@ -567,7 +577,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 <Button 
                     onClick={handleAddRow} 
                     variant="outline" 
-                    disabled={displayData.length >= MAX_ROWS}
+                    disabled={displayData.length >= 30}
                 >
                     <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une ligne manuelle
                 </Button>
