@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Upload, Save, UserPlus, Trash2, Edit, ChevronLeft, ChevronRight, Loader2, User, RotateCw } from "lucide-react";
+import { Download, Upload, Save, UserPlus, Trash2, Edit, ChevronLeft, ChevronRight, Loader2, User, RotateCw, Printer, Search } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { usePlayerStore, Player } from '@/store/joueur-store';
@@ -42,11 +42,11 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-const categories = ["U7", "U9", "U11", "U13", "U15", "U17", "U20", "Sénior"];
+const categories = ["U7", "U9", "U11", "U13", "U15", "U17", "U20"];
 const postes = [
-  "Gardien de But", "Arrière Latéral Droit", "Arrière Latéral Gauche", 
-  "Défenseur Central", "Milieu Défensif", "Milieu Central", "Milieu Offensif",
-  "Ailier Droit", "Ailier Gauche", "Avant-Centre"
+  "Gardien de but", "Arrière latérale droit", "Arrière latérale gauche", 
+  "Défenseur Centrale", "Milieu défensif", "Milieu offensif",
+  "Ailier droit", "Ailier gauche", "Avant centre"
 ];
 
 const defaultFormValues = {
@@ -86,17 +86,14 @@ export default function FicheInfoPage() {
   useEffect(() => {
     const idFromQuery = searchParams.get('id');
     if (__hydrated) {
-      if(idFromQuery) {
-        if(getPlayerById(idFromQuery)) {
-          setSelectedPlayerId(idFromQuery);
-        }
-      } else if (players.length > 0 && !selectedPlayerId) {
-        setSelectedPlayerId(players[0].id);
-      } else if (players.length === 0) {
+      const targetId = idFromQuery || (players.length > 0 ? players[0].id : null);
+      if (targetId && getPlayerById(targetId)) {
+        setSelectedPlayerId(targetId);
+      } else {
         setSelectedPlayerId(null);
       }
     }
-  }, [__hydrated, players, selectedPlayerId, searchParams, getPlayerById]);
+  }, [__hydrated, players, searchParams, getPlayerById]);
   
   useEffect(() => {
     if (selectedPlayer) {
@@ -146,20 +143,27 @@ export default function FicheInfoPage() {
   };
 
   const handleNavigation = (direction: 'prev' | 'next') => {
-    const currentIndex = filteredPlayers.findIndex(p => p.id === selectedPlayerId);
-    if (currentIndex === -1 || filteredPlayers.length < 2) return;
-    const newIndex = direction === 'prev' ? (currentIndex - 1 + filteredPlayers.length) % filteredPlayers.length : (currentIndex + 1) % filteredPlayers.length;
-    const newPlayerId = filteredPlayers[newIndex].id;
-    handleSelectPlayer(newPlayerId);
+    const playerList = searchTerm ? filteredPlayers : players;
+    if (playerList.length < 2) return;
+    const currentIndex = playerList.findIndex(p => p.id === selectedPlayerId);
+    let newIndex;
+    if (currentIndex === -1) {
+        newIndex = 0;
+    } else {
+        newIndex = direction === 'prev' 
+            ? (currentIndex - 1 + playerList.length) % playerList.length 
+            : (currentIndex + 1) % playerList.length;
+    }
+    handleSelectPlayer(playerList[newIndex].id);
   }
 
-  const handleDeleteClick = () => {
+  const confirmDelete = () => {
     if (selectedPlayer) {
       setPlayerToDelete(selectedPlayer);
     }
   };
 
-  const handleDeletePlayer = () => {
+  const executeDelete = () => {
     if (playerToDelete) {
       const currentIndex = players.findIndex(p => p.id === playerToDelete.id);
       removePlayer(playerToDelete.id);
@@ -168,10 +172,9 @@ export default function FicheInfoPage() {
       const newPlayersList = players.filter(p => p.id !== playerToDelete.id);
       if (newPlayersList.length > 0) {
           const nextPlayerIndex = currentIndex > 0 ? currentIndex - 1 : 0;
-          const nextPlayerId = newPlayersList[nextPlayerIndex].id;
-          handleSelectPlayer(nextPlayerId);
+          handleSelectPlayer(newPlayersList[nextPlayerIndex].id);
       } else {
-          handleResetForm();
+          resetForm();
       }
       setPlayerToDelete(null);
     }
@@ -187,7 +190,7 @@ export default function FicheInfoPage() {
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'fiches-joueurs.json';
+    link.download = `fiches-joueurs-${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast({ title: "Exportation réussie", description: "Les données des joueurs ont été exportées." });
@@ -209,12 +212,10 @@ export default function FicheInfoPage() {
             setPlayers(importedPlayers);
             toast({ title: "Importation réussie", description: `${importedPlayers.length} joueurs ont été importés.`});
             if (importedPlayers.length > 0) {
-              const firstPlayerId = importedPlayers[0].id;
-              handleSelectPlayer(firstPlayerId);
+              handleSelectPlayer(importedPlayers[0].id);
             } else {
-              handleResetForm();
+              resetForm();
             }
-
         } catch (error) {
             toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
         } finally {
@@ -223,19 +224,20 @@ export default function FicheInfoPage() {
     };
     reader.readAsText(file);
   };
+  
+  const confirmReset = () => {
+      // We can use the delete dialog for this
+      setPlayerToDelete({ id: 'reset-all', nom: 'tous les joueurs', prenom: '' } as Player);
+  }
 
-  const handleResetForm = () => {
-    setSelectedPlayerId(null);
-    form.reset(defaultFormValues);
-    setPhotoPreview(null);
-    router.push('/fiche-info', { scroll: false });
-    toast({
-      title: "Formulaire réinitialisé",
-      description: "Vous pouvez saisir les informations d'un nouveau joueur.",
-    });
-  };
+  const executeResetAll = () => {
+      setPlayers([]);
+      resetForm();
+      setPlayerToDelete(null);
+      toast({ title: 'Données réinitialisées', description: 'Toutes les fiches de joueurs ont été effacées.' });
+  }
 
-  const handleAddNewPlayer = () => {
+  const resetForm = () => {
     setSelectedPlayerId(null);
     form.reset(defaultFormValues);
     setPhotoPreview(null);
@@ -257,149 +259,183 @@ export default function FicheInfoPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Cette action est irréversible et supprimera la fiche de {playerToDelete?.prenom} {playerToDelete?.nom}.
+              {playerToDelete?.id === 'reset-all' 
+                ? "Cette action est irréversible et supprimera toutes les fiches de joueurs."
+                : `Cette action est irréversible et supprimera la fiche de ${playerToDelete?.prenom} ${playerToDelete?.nom}.`
+              }
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePlayer} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+            <AlertDialogAction onClick={playerToDelete?.id === 'reset-all' ? executeResetAll : executeDelete} className="bg-destructive hover:bg-destructive/90">
+                {playerToDelete?.id === 'reset-all' ? 'Tout supprimer' : 'Supprimer'}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Fiches de Renseignements</h1>
-        <p className="text-muted-foreground">Gérez les informations détaillées de chaque joueur.</p>
-      </div>
+      <div className="flex flex-col gap-8 printable-area">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Fiches de Renseignements</h1>
+          <p className="text-muted-foreground">Gérez les informations détaillées de chaque joueur.</p>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap gap-2 items-center pt-2">
-            <Input
-              placeholder="Rechercher un joueur par nom ou prénom..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full md:w-[300px]"
-            />
-            <div className="flex gap-1">
-                <Button variant="outline" size="icon" onClick={() => handleNavigation('prev')} disabled={filteredPlayers.length < 2}><ChevronLeft/></Button>
-                <Button variant="outline" size="icon" onClick={() => handleNavigation('next')} disabled={filteredPlayers.length < 2}><ChevronRight/></Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={handleAddNewPlayer}><UserPlus className="mr-2 h-4 w-4" /> Ajouter un joueur</Button>
-            <Button onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
-            <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
-            <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
-        </CardContent>
-      </Card>
+        <Card className="no-print">
+            <CardHeader>
+              <CardTitle>Gestion des Joueurs</CardTitle>
+              <CardDescription>Actions rapides pour gérer la liste des joueurs et les données.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-2 items-center">
+                    <div className="relative flex-grow sm:flex-grow-0 sm:w-64">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Chercher par nom..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    <div className="flex gap-1">
+                        <Button variant="outline" size="icon" onClick={() => handleNavigation('prev')} disabled={players.length < 2}><ChevronLeft/></Button>
+                        <Button variant="outline" size="icon" onClick={() => handleNavigation('next')} disabled={players.length < 2}><ChevronRight/></Button>
+                    </div>
+                    <Select onValueChange={handleSelectPlayer} value={selectedPlayerId || ''}>
+                      <SelectTrigger className="flex-grow sm:w-[300px]">
+                        <SelectValue placeholder="Sélectionner un joueur..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {filteredPlayers.length > 0 ? filteredPlayers.map(p => (
+                          <SelectItem key={p.id} value={p.id}>{p.prenom} {p.nom}</SelectItem>
+                        )) : <div className="p-4 text-sm text-muted-foreground">Aucun joueur trouvé.</div>}
+                      </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => resetForm()}><UserPlus className="mr-2 h-4 w-4" />Nouveau Joueur</Button>
+                    <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" /> Exporter</Button>
+                    <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
+                    <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
+                    <Button onClick={() => window.print()} variant="outline"><Printer className="mr-2 h-4 w-4" />Imprimer</Button>
+                    <Button onClick={confirmReset} variant="destructive"><RotateCw className="mr-2 h-4 w-4" /> Réinitialiser Tout</Button>
+                </div>
+            </CardContent>
+        </Card>
       
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card className="printable-card">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <div>
-                <CardTitle>{selectedPlayer ? `Modifier la fiche de ${selectedPlayer.prenom} ${selectedPlayer.nom}` : "Nouvelle Fiche Joueur"}</CardTitle>
-                <CardDescription>Remplissez ou consultez les informations du joueur.</CardDescription>
-              </div>
-              <Button type="button" variant="outline" onClick={handleResetForm}>
-                <RotateCw className="mr-2 h-4 w-4" />
-                Réinitialiser
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex flex-col md:flex-row gap-8 items-start">
-              <div className="w-full md:w-1/3 flex flex-col items-center gap-4">
-                <div className="relative w-40 h-40 rounded-full overflow-hidden border-4 border-muted bg-background flex items-center justify-center">
-                    {photoPreview ? (
-                      <Image src={photoPreview} alt="Photo du joueur" layout="fill" objectFit="cover" />
-                    ): (
-                      <User className="w-20 h-20 text-muted-foreground" />
-                    )}
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Card className="printable-card">
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle>{selectedPlayer ? `Fiche de ${selectedPlayer.prenom} ${selectedPlayer.nom}` : "Nouvelle Fiche Joueur"}</CardTitle>
+                        <CardDescription>{selectedPlayer ? 'Modifiez les informations ci-dessous.' : 'Remplissez les informations pour créer une nouvelle fiche.'}</CardDescription>
+                    </div>
+                    <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-muted bg-background flex items-center justify-center shrink-0">
+                        {photoPreview ? (
+                        <Image src={photoPreview} alt="Photo du joueur" layout="fill" objectFit="cover" />
+                        ): (
+                        <User className="w-12 h-12 sm:w-16 sm:h-16 text-muted-foreground" />
+                        )}
+                    </div>
                 </div>
-                <Input id="photo-upload" type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
-                <Button type="button" variant="outline" onClick={() => document.getElementById('photo-upload')?.click()}>
-                  {photoPreview ? "Modifier l'image" : "Télécharger une image"}
-                </Button>
-              </div>
-              
-              <div className="w-full md:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="nom">Nom</Label>
-                  <Input id="nom" {...form.register('nom')} />
-                  {form.formState.errors.nom && <p className="text-sm text-destructive">{form.formState.errors.nom.message}</p>}
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="nom">Nom</Label>
+                    <Input id="nom" {...form.register('nom')} />
+                    {form.formState.errors.nom && <p className="text-sm text-destructive">{form.formState.errors.nom.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="prenom">Prénom</Label>
+                    <Input id="prenom" {...form.register('prenom')} />
+                    {form.formState.errors.prenom && <p className="text-sm text-destructive">{form.formState.errors.prenom.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="dateNaissance">Date de naissance</Label>
+                    <Input id="dateNaissance" type="date" {...form.register('dateNaissance')} />
+                    {form.formState.errors.dateNaissance && <p className="text-sm text-destructive">{form.formState.errors.dateNaissance.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="club">Club</Label>
+                    <Input id="club" {...form.register('club')} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tel">Tél</Label>
+                    <Input id="tel" type="tel" {...form.register('tel')} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" {...form.register('email')} />
+                    {form.formState.errors.email && <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="categorie">Catégorie</Label>
+                    <Select value={form.watch('categorie')} onValueChange={(val) => form.setValue('categorie', val)}>
+                      <SelectTrigger id="categorie"><SelectValue placeholder="Sélectionnez..." /></SelectTrigger>
+                      <SelectContent>{categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poste">Poste</Label>
+                    <Select value={form.watch('poste')} onValueChange={(val) => form.setValue('poste', val)}>
+                      <SelectTrigger id="poste"><SelectValue placeholder="Sélectionnez..." /></SelectTrigger>
+                      <SelectContent>{postes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="adresse">Adresse</Label>
+                    <Textarea id="adresse" {...form.register('adresse')} />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="prenom">Prénom</Label>
-                  <Input id="prenom" {...form.register('prenom')} />
-                   {form.formState.errors.prenom && <p className="text-sm text-destructive">{form.formState.errors.prenom.message}</p>}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dateNaissance">Date de naissance</Label>
-                  <Input id="dateNaissance" type="date" {...form.register('dateNaissance')} />
-                   {form.formState.errors.dateNaissance && <p className="text-sm text-destructive">{form.formState.errors.dateNaissance.message}</p>}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="club">Club</Label>
-                  <Input id="club" {...form.register('club')} />
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="categorie">Catégorie</Label>
-                  <Select value={form.watch('categorie')} onValueChange={(val) => form.setValue('categorie', val)}>
-                    <SelectTrigger id="categorie">
-                      <SelectValue placeholder="Sélectionnez..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poste">Poste</Label>
-                  <Select value={form.watch('poste')} onValueChange={(val) => form.setValue('poste', val)}>
-                    <SelectTrigger id="poste">
-                      <SelectValue placeholder="Sélectionnez..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {postes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="tel">Tél</Label>
-                  <Input id="tel" type="tel" {...form.register('tel')} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" {...form.register('email')} />
-                   {form.formState.errors.email && <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>}
-                </div>
-                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="adresse">Adresse</Label>
-                  <Textarea id="adresse" {...form.register('adresse')} />
+
+                <div className="md:col-span-1 flex flex-col items-center gap-2 mt-4 md:mt-0">
+                  <Label>Photo du joueur</Label>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => document.getElementById('photo-upload')?.click()}>
+                    {photoPreview ? "Modifier l'image" : "Télécharger une image"}
+                  </Button>
+                  <Input id="photo-upload" type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
+                  <p className="text-xs text-muted-foreground text-center">Cliquez pour charger une nouvelle image.</p>
                 </div>
               </div>
-            </div>
-          </CardContent>
-           <CardFooter className="flex justify-between">
-            <div className="flex gap-2">
+            </CardContent>
+            <CardFooter className="flex flex-wrap justify-between gap-2">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (selectedPlayer ? <Edit className="mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />)}
-                {selectedPlayer ? 'Sauvegarder les modifications' : 'Enregistrer le joueur'}
+                {selectedPlayer ? 'Sauvegarder' : 'Enregistrer'}
               </Button>
-            </div>
-            {selectedPlayer && (
-              <Button type="button" variant="destructive" onClick={handleDeleteClick}>
-                <Trash2 className="mr-2 h-4 w-4" /> Supprimer la fiche
-              </Button>
-            )}
-          </CardFooter>
-        </Card>
-      </form>
-    </div>
+              {selectedPlayer && (
+                <Button type="button" variant="destructive" onClick={confirmDelete}>
+                  <Trash2 className="mr-2 h-4 w-4" /> Supprimer ce joueur
+                </Button>
+              )}
+            </CardFooter>
+          </Card>
+        </form>
+      </div>
+
+       <style jsx global>{`
+        @media print {
+          body, .printable-area {
+            margin: 0;
+            padding: 0;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .printable-card {
+            border: none !important;
+            box-shadow: none !important;
+            page-break-inside: avoid;
+          }
+           main {
+             padding: 0 !important;
+           }
+        }
+      `}</style>
     </>
   );
 }
+
