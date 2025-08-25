@@ -6,7 +6,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePlayerStore, Player } from '@/store/joueur-store';
-import { usePresenceStore } from '@/store/presence-store';
+import { usePresenceStore, AttendanceStatus } from '@/store/presence-store';
 import { Loader2, Download, Upload, Printer, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { format, getDaysInMonth, startOfMonth, addMonths, subMonths, setMonth, setYear } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -34,12 +34,16 @@ export default function FicheDePresencePage() {
   const monthKey = format(currentDate, 'yyyy-MM');
   const monthlyAttendances = useMemo(() => attendances[monthKey] || {}, [attendances, monthKey]);
 
-  const handleStatusChange = (playerId: string, day: number) => {
+  const handleStatusChange = (playerId: string, day: number, currentStatus?: AttendanceStatus) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     const dateKey = format(date, 'yyyy-MM-dd');
-    const currentStatus = monthlyAttendances[playerId]?.[dateKey];
     
-    setAttendance(monthKey, playerId, dateKey, currentStatus === 'present' ? 'absent' : 'present'); 
+    // Cycle through statuses: undefined -> present -> absent -> justified -> late -> undefined
+    const newStatusOrder: (AttendanceStatus | undefined)[] = ['present', 'absent', 'justified', 'late', undefined];
+    const currentIndex = currentStatus ? newStatusOrder.indexOf(currentStatus) : -1;
+    const newStatus = newStatusOrder[(currentIndex + 1) % newStatusOrder.length];
+
+    setAttendance(monthKey, playerId, dateKey, newStatus); 
   };
   
   const handleNameChange = (playerId: string, newName: string) => {
@@ -81,7 +85,7 @@ export default function FicheDePresencePage() {
 
     // Fill up to TOTAL_ROWS with empty rows
     while(combinedList.length < TOTAL_ROWS) {
-        const manualId = `manual-${combinedList.length + 1}`;
+        const manualId = `manual-${combinedList.length + 1 + Date.now()}`; // Make it more unique
         if(!combinedList.some(p => p.id === manualId)){
            combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName: '' });
         }
@@ -91,10 +95,15 @@ export default function FicheDePresencePage() {
   }, [players, monthKey, manualNames]);
 
   const playerTotals = useMemo(() => {
-    const totals: Record<string, number> = {};
+    const totals: Record<string, { present: number; absent: number; justified: number; late: number; }> = {};
     displayPlayers.forEach(player => {
       const dailyStatuses = monthlyAttendances[player.id] || {};
-      totals[player.id] = Object.values(dailyStatuses).filter(status => status === 'present').length;
+      totals[player.id] = { present: 0, absent: 0, justified: 0, late: 0 };
+      Object.values(dailyStatuses).forEach(status => {
+        if (status && totals[player.id][status] !== undefined) {
+           totals[player.id][status]++;
+        }
+      })
     });
     return totals;
   }, [displayPlayers, monthlyAttendances]);
@@ -158,12 +167,6 @@ export default function FicheDePresencePage() {
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({length: 10}, (_, i) => currentYear - 5 + i);
 
-  useEffect(() => {
-    if (isClient && displayPlayers.length > 0) {
-      handleNameChange(displayPlayers[0].id, '');
-    }
-  }, [isClient]);
-
   if (!isClient || !playersHydrated || !presenceHydrated) {
     return (
       <div className="flex justify-center items-center h-full">
@@ -171,6 +174,13 @@ export default function FicheDePresencePage() {
       </div>
     );
   }
+  
+  const statusConfig: { [key in AttendanceStatus]: { icon: string; color: string; label: string } } = {
+    present: { icon: 'P', color: 'bg-green-500/80 text-white', label: 'Présent' },
+    absent: { icon: 'A', color: 'bg-red-500/80 text-white', label: 'Absent' },
+    justified: { icon: 'J', color: 'bg-yellow-500/80 text-white', label: 'Justifié' },
+    late: { icon: 'R', color: 'bg-blue-500/80 text-white', label: 'En retard' },
+  };
 
   return (
     <div className="flex flex-col gap-8 printable-area">
@@ -180,7 +190,7 @@ export default function FicheDePresencePage() {
       </div>
 
       <Card>
-        <CardHeader className="border-b">
+        <CardHeader className="border-b no-print">
             <div className="flex flex-wrap justify-between items-center gap-4">
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="icon" onClick={() => handleDateChange('prev')}><ChevronLeft/></Button>
@@ -217,20 +227,12 @@ export default function FicheDePresencePage() {
             </div>
         </CardHeader>
         <CardContent className="p-0">
-            <div className="overflow-x-auto border-t">
-                <Table className="min-w-max border-collapse">
+            <div className="overflow-x-auto">
+                <Table className="min-w-full border-collapse">
                     <TableHeader>
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r">N°</TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r">Nom & Prénom</TableHead>
-                            <TableHead colSpan={daysInMonth} className="p-0 text-center border-b h-auto">
-                                <div className="border-l py-2 font-semibold">Jours</div>
-                            </TableHead>
-                            <TableHead rowSpan={2} className="p-2 text-center align-bottom w-[80px] border-l bg-muted/50">Total</TableHead>
-                        </TableRow>
-                        <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r"></TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r font-semibold">Dates</TableHead>
+                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r text-center align-middle" rowSpan={2}>N°</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r text-center align-middle" rowSpan={2}>Nom & Prénom</TableHead>
                             {daysArray.map(day => (
                                 <TableHead key={day.dayNumber} className={cn(
                                     "p-2 text-center border-l w-12",
@@ -241,10 +243,20 @@ export default function FicheDePresencePage() {
                                     <div className="font-bold">{day.dayNumber}</div>
                                 </TableHead>
                             ))}
+                            <TableHead colSpan={4} className="p-2 text-center align-middle w-[240px] border-l bg-muted/50">Total</TableHead>
+                        </TableRow>
+                         <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            {daysArray.map(day => <TableHead key={`filler-${day.dayNumber}`} className="p-0 border-l"></TableHead>)}
+                            <TableHead className="p-1 text-center font-semibold border-l w-[60px]" style={{backgroundColor: statusConfig.present.color.replace('bg-', '').replace('/80', '')}}>P</TableHead>
+                            <TableHead className="p-1 text-center font-semibold border-l w-[60px]" style={{backgroundColor: statusConfig.absent.color.replace('bg-', '').replace('/80', '')}}>A</TableHead>
+                            <TableHead className="p-1 text-center font-semibold border-l w-[60px]" style={{backgroundColor: statusConfig.justified.color.replace('bg-', '').replace('/80', '')}}>J</TableHead>
+                            <TableHead className="p-1 text-center font-semibold border-l w-[60px]" style={{backgroundColor: statusConfig.late.color.replace('bg-', '').replace('/80', '')}}>R</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {displayPlayers.map((player, index) => (
+                        {displayPlayers.map((player, index) => {
+                            const totals = playerTotals[player.id] || { present: 0, absent: 0, justified: 0, late: 0 };
+                            return (
                             <TableRow key={player.id} className="hover:bg-transparent">
                                 <TableCell className="p-2 sticky left-0 bg-background z-10 w-[50px] border-r text-center">{index + 1}</TableCell>
                                 <TableCell className="p-0 font-medium sticky left-[50px] bg-background z-10 w-[250px] border-r">
@@ -256,22 +268,28 @@ export default function FicheDePresencePage() {
                                     className="border-none rounded-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring h-full p-2"
                                   />
                                 </TableCell>
-                                {daysArray.map(day => (
+                                {daysArray.map(day => {
+                                  const status = monthlyAttendances[player.id]?.[day.dateKey];
+                                  return (
                                     <TableCell 
                                         key={day.dateKey} 
                                         className={cn(
-                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-primary/10 transition-colors", 
+                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-muted transition-colors font-bold", 
                                             (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/60' : '',
-                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-primary/20 text-primary-foreground' : '',
-                                            day.dateKey === todayKey && 'bg-primary/10'
+                                            status && statusConfig[status].color,
+                                            day.dateKey === todayKey && 'bg-primary/20'
                                         )} 
-                                        onClick={() => handleStatusChange(player.id, day.dayNumber)}>
-                                        {monthlyAttendances[player.id]?.[day.dateKey] === 'present' && <X className="w-5 h-5 mx-auto text-primary" />}
+                                        onClick={() => handleStatusChange(player.id, day.dayNumber, status)}>
+                                        {status && statusConfig[status].icon}
                                     </TableCell>
-                                ))}
-                                <TableCell className="p-2 text-center font-bold text-lg border-l bg-muted/50">{playerTotals[player.id] || 0}</TableCell>
+                                  )
+                                })}
+                                <TableCell className="p-2 text-center font-bold border-l bg-muted/50">{totals.present}</TableCell>
+                                <TableCell className="p-2 text-center font-bold border-l bg-muted/50">{totals.absent}</TableCell>
+                                <TableCell className="p-2 text-center font-bold border-l bg-muted/50">{totals.justified}</TableCell>
+                                <TableCell className="p-2 text-center font-bold border-l bg-muted/50">{totals.late}</TableCell>
                             </TableRow>
-                        ))}
+                        )})}
                     </TableBody>
                 </Table>
             </div>
@@ -307,6 +325,11 @@ export default function FicheDePresencePage() {
           .bg-primary\\/20 {
             background-color: hsla(var(--primary), 0.2) !important;
           }
+           .bg-green-500\\/80 { background-color: rgba(34, 197, 94, 0.8) !important; }
+          .bg-red-500\\/80 { background-color: rgba(239, 68, 68, 0.8) !important; }
+          .bg-yellow-500\\/80 { background-color: rgba(234, 179, 8, 0.8) !important; }
+          .bg-blue-500\\/80 { background-color: rgba(59, 130, 246, 0.8) !important; }
+          .text-white { color: white !important; }
           .text-primary {
             color: hsl(var(--primary)) !important;
           }
@@ -329,14 +352,10 @@ export default function FicheDePresencePage() {
               padding: 0.5rem !important;
           }
           body, .table {
-            font-size: 10px;
+            font-size: 9px;
           }
         }
       `}</style>
     </div>
   );
 }
-
-    
-
-    

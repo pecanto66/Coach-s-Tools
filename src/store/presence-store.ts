@@ -20,7 +20,7 @@ type PresenceState = {
     manualNames: ManualNamesRecord;
     __hydrated: boolean;
     setHydrated: () => void;
-    setAttendance: (month: string, playerId: string, date: string, status: AttendanceStatus) => void;
+    setAttendance: (month: string, playerId: string, date: string, status: AttendanceStatus | undefined) => void;
     setAttendances: (records: MonthlyAttendanceRecord) => void;
     setManualName: (month: string, playerId: string, name: string) => void;
 };
@@ -34,26 +34,23 @@ export const usePresenceStore = create<PresenceState>()(
             setHydrated: () => set({ __hydrated: true }),
             
             setAttendance: (month, playerId, date, status) => {
-                const currentAttendances = get().attendances;
-                const monthAttendances = currentAttendances[month] || {};
-                const playerAttendances = monthAttendances[playerId] || {};
+                set((state) => {
+                    const newAttendances = JSON.parse(JSON.stringify(state.attendances));
+                    
+                    if (!newAttendances[month]) {
+                        newAttendances[month] = {};
+                    }
+                    if (!newAttendances[month][playerId]) {
+                        newAttendances[month][playerId] = {};
+                    }
 
-                // Create a new record for the player for that day
-                const newPlayerAttendances = { ...playerAttendances };
-                if (status === 'present') {
-                    newPlayerAttendances[date] = 'present';
-                } else {
-                    delete newPlayerAttendances[date]; // Removing the key means they are not present
-                }
-                
-                set({ 
-                    attendances: {
-                        ...currentAttendances,
-                        [month]: {
-                            ...monthAttendances,
-                            [playerId]: newPlayerAttendances,
-                        },
-                    },
+                    if (status) {
+                        newAttendances[month][playerId][date] = status;
+                    } else {
+                        delete newAttendances[month][playerId][date];
+                    }
+
+                    return { attendances: newAttendances };
                 });
             },
             
