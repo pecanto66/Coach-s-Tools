@@ -12,6 +12,7 @@ interface PlayerData {
   playerName: string;
   test1: TestScore;
   test2: TestScore;
+  averageScore: number | null; // Add this field
 }
 
 export default function AddPlayerPage() {
@@ -19,6 +20,7 @@ export default function AddPlayerPage() {
     playerName: '',
     test1: { name: '', date: '', score: null },
     test2: { name: '', date: '', score: null },
+    averageScore: null, // Initialize averageScore
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,13 +42,21 @@ export default function AddPlayerPage() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // Here you would typically handle the submission of the player data,
-    // such as sending it to an API or updating a state management solution.
-    console.log('Player Data Submitted:', playerData);
+    // such as sending it to an API or updating a state management solution.const score1 = playerData.test1.score;
+    const score1 = playerData.test1.score;
+    const score2 = playerData.test2.score;
+    let averageScore: number | null = null;
+
+    if (score1 !== null && score2 !== null) {
+      averageScore = (score1 + score2) / 2;
+    }
+    console.log('Player Data Submitted:', { ...playerData, averageScore });
     // Reset the form
     setPlayerData({
       playerName: '',
       test1: { name: '', date: '', score: null },
       test2: { name: '', date: '', score: null },
+      averageScore: null, // Reset averageScore
     });
   };
 

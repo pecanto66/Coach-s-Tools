@@ -87,7 +87,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
     players.forEach(p => {
       const rowData = dataMap.get(p.id) || {
-            id: `${pageCategory}-${p.id}-${Date.now()}`,
+            id: `${pageCategory}-${p.id}-${currentTestKey}`, // Ensure unique ID per test
             playerId: p.id,
             nom: p.nom, 
             prenom: p.prenom, 
@@ -112,8 +112,11 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     // Apply sorting for Saisie table
     if (saisieSortConfig.order !== null) {
       dataWithAverages.sort((a, b) => {
-        const aValue = saisieSortConfig.key === 'index' ? dataWithAverages.findIndex(item => item.id === a.id) : a[saisieSortConfig.key];
-        const bValue = saisieSortConfig.key === 'index' ? dataWithAverages.findIndex(item => item.id === b.id) : b[saisieSortConfig.key];
+        const aIndex = dataWithAverages.findIndex(item => item.id === a.id);
+        const bIndex = dataWithAverages.findIndex(item => item.id === b.id);
+        
+        let aValue = saisieSortConfig.key === 'index' ? aIndex : a[saisieSortConfig.key];
+        let bValue = saisieSortConfig.key === 'index' ? bIndex : b[saisieSortConfig.key];
 
         if (saisieSortConfig.key === 'moyenne' || saisieSortConfig.key === 'test1' || saisieSortConfig.key === 'test2') {
             const numA = parseFloat(aValue as string);
@@ -130,8 +133,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           return saisieSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         }
 
-        if (aValue === undefined || aValue === null) return saisieSortConfig.order === 'asc' ? 1 : -1;
-        if (bValue === undefined || bValue === null) return saisieSortConfig.order === 'asc' ? -1 : 1;
+        if (aValue === undefined || aValue === null || aValue === '') return saisieSortConfig.order === 'asc' ? 1 : -1;
+        if (bValue === undefined || bValue === null || bValue === '') return saisieSortConfig.order === 'asc' ? -1 : 1;
+        
+        if (saisieSortConfig.key === 'index') {
+          return saisieSortConfig.order === 'asc' ? aIndex - bIndex : bIndex - aIndex;
+        }
 
         if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
         if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1;
@@ -248,7 +255,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         });
     });
     
-    let summaryList = Array.from(allCategoryPlayers.values()).filter(p => p.averages.size > 0);
+    let summaryList = Array.from(allCategoryPlayers.values()).filter(p => ((p.nom && p.nom.trim()) || (p.prenom && p.prenom.trim())) && p.averages.size > 0);
 
     // Apply sorting for Recap table
     if (recapSortConfig.order !== null) {
@@ -399,29 +406,45 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead className="w-[50px] text-center p-2 cursor-pointer" onClick={() => requestSaisieSort('index')}>
                       <div className="flex items-center justify-center gap-1">
-                          N° {saisieSortConfig.key === 'index' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          N° <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
                     <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('nom')}>
                        <div className="flex items-center gap-1">
-                          Nom {saisieSortConfig.key === 'nom' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          Nom <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
                     <TableHead className="min-w-[150px] p-2 cursor-pointer" onClick={() => requestSaisieSort('prenom')}>
                        <div className="flex items-center gap-1">
-                          Prénom {saisieSortConfig.key === 'prenom' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          Prénom <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>1er test {saisieSortConfig.key === 'test1' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
-                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>Date {saisieSortConfig.key === 'date1' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
-                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>2ème test {saisieSortConfig.key === 'test2' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
-                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>Date {saisieSortConfig.key === 'date2' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}</TableHead>
+                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>
+                        <div className="flex items-center gap-1">
+                            1er test <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                    </TableHead>
+                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>
+                        <div className="flex items-center gap-1">
+                            Date <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                    </TableHead>
+                    <TableHead className="min-w-[120px] p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>
+                         <div className="flex items-center gap-1">
+                            2ème test <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                    </TableHead>
+                    <TableHead className="min-w-[180px] p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
+                         <div className="flex items-center gap-1">
+                            Date <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                    </TableHead>
                     <TableHead className="min-w-[100px] p-2 cursor-pointer" onClick={() => requestSaisieSort('moyenne')}>
                        <div className="flex items-center justify-center gap-1">
-                          Moyenne {saisieSortConfig.key === 'moyenne' && (saisieSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                          Moyenne <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="w-[60px] text-right p-2">Action</TableHead>{/* Action column not sortable */}
+                    <TableHead className="w-[60px] text-right p-2">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -433,7 +456,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Nom"
                           defaultValue={row.nom} 
                           onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                          className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
+                          className={cn("h-10 text-base", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
@@ -442,24 +465,24 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Prénom"
                           defaultValue={row.prenom} 
                           onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                          className={cn("h-10", row.playerId ? "bg-transparent border-transparent" : "bg-background/50")}
+                          className={cn("h-10 text-base", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/50"/>
+                        <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/80 text-base"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/50"/>
+                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/80 text-base"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/50"/>
+                        <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/80 text-base"/>
                       </TableCell>
                        <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
+                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/80 text-base"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center" placeholder="-" />
+                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-10 text-base" placeholder="-" />
                       </TableCell>
                       <TableCell className="text-right p-1">
                           <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
@@ -523,7 +546,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     <TableRow className="bg-muted/50 hover:bg-muted/50">
                       <TableHead rowSpan={2} className="sticky left-0 bg-muted/50 p-2 align-bottom border-b border-r min-w-[200px] z-20 cursor-pointer" onClick={() => requestRecapSort('nomPrenom')}>
                           <div className="flex items-center gap-1">
-                              Nom & Prénom {recapSortConfig.key === 'nomPrenom' && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                              Nom & Prénom <ArrowUpDown className="h-3 w-3" />
                           </div>
                       </TableHead>
                       {Object.entries(tests).map(([category, testItems]) => (
@@ -531,7 +554,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                       ))}
                       <TableHead rowSpan={2} className="sticky right-0 bg-muted/50 p-2 font-bold text-primary text-center align-bottom border-b z-20 cursor-pointer" onClick={() => requestRecapSort('moyenneGlobale')}>
                            <div className="flex items-center justify-center gap-1">
-                              Moyenne Globale {recapSortConfig.key === 'moyenneGlobale' && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                              Moyenne Globale <ArrowUpDown className="h-3 w-3" />
                            </div>
                       </TableHead>
                     </TableRow>
@@ -540,7 +563,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         <TableHead key={testName} className="p-2 min-w-[150px] text-center font-normal border-r cursor-pointer" onClick={() => requestRecapSort(testName)}>
                           <div className="flex items-center justify-center gap-1">
                             {testName}
-                            {recapSortConfig.key === testName && (recapSortConfig.order === 'asc' ? <ChevronDown size={14} /> : <ChevronDown size={14} className="rotate-180" />)}
+                             <ArrowUpDown className="h-3 w-3" />
                           </div>
                           </TableHead>
                       ))}
