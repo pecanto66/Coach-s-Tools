@@ -25,6 +25,7 @@ export default function FicheDePresencePage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [isClient, setIsClient] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const todayKey = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
 
   useEffect(() => {
     setIsClient(true);
@@ -230,7 +231,11 @@ export default function FicheDePresencePage() {
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r"></TableHead>
                             <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r font-semibold">Dates</TableHead>
                             {daysArray.map(day => (
-                                <TableHead key={day.dayNumber} className={cn("p-2 text-center border-l w-12", (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted' : '')}>
+                                <TableHead key={day.dayNumber} className={cn(
+                                    "p-2 text-center border-l w-12",
+                                    (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted' : '',
+                                    day.dateKey === todayKey && 'bg-primary/20'
+                                    )}>
                                     <div className="text-xs font-normal capitalize">{day.dayName}</div>
                                     <div className="font-bold">{day.dayNumber}</div>
                                 </TableHead>
@@ -256,7 +261,8 @@ export default function FicheDePresencePage() {
                                         className={cn(
                                             "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent/80 transition-colors", 
                                             (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/60' : '',
-                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-accent text-accent-foreground' : ''
+                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-accent text-accent-foreground' : '',
+                                            day.dateKey === todayKey && 'bg-primary/10'
                                         )} 
                                         onClick={() => handleStatusChange(player.id, day.dayNumber)}>
                                         {monthlyAttendances[player.id]?.[day.dateKey] === 'present' && <X className="w-5 h-5 mx-auto text-primary" />}
@@ -296,6 +302,12 @@ export default function FicheDePresencePage() {
           }
           .bg-accent {
             background-color: hsl(var(--accent)) !important;
+          }
+           .bg-primary\\/10 {
+            background-color: hsla(var(--primary), 0.1) !important;
+          }
+          .bg-primary\\/20 {
+            background-color: hsla(var(--primary), 0.2) !important;
           }
           .text-primary {
             color: hsl(var(--primary)) !important;
