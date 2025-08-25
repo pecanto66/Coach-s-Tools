@@ -112,14 +112,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
        }
     });
 
-    if (combinedList.length === 0) {
-      const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
-      combinedList.push({
-        id: manualId, playerId: '', nom: '', prenom: '',
-        test1: '', date1: '', test2: '', date2: '', moyenne: ''
-      });
-    }
-
     // Apply sorting for Saisie table
     if (saisieSortConfig.order !== null) {
       const originalIndices = new Map(combinedList.map((item, index) => [item.id, index]));
@@ -212,9 +204,16 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         return;
     }
     const manualId = `${pageCategory}-manual-${Date.now()}-${Math.random()}`;
-    const newRow = { 
-        id: manualId, playerId: '', nom: '', prenom: '', 
-        test1: '', date1: '', test2: '', date2: '', moyenne: ''
+    const newRow: TestData = { 
+        id: manualId, 
+        playerId: '', 
+        nom: '', 
+        prenom: '', 
+        test1: '', 
+        date1: '', 
+        test2: '', 
+        date2: '', 
+        moyenne: ''
     };
     setTestData(currentTestKey, [...currentData, newRow]);
   }
