@@ -280,7 +280,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                  return recapSortConfig.order === 'asc' ? aValue - bValue : bValue - aValue;
             }
 
-            return 0; // Should not reach here for 'nomPrenom' or 'moyenneGlobale'
+            return 0;
         });
     }
 
