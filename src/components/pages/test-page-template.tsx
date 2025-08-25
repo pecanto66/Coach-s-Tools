@@ -46,8 +46,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const { toast } = useToast();
   const { players, __hydrated: playersHydrated } = usePlayerStore();
   const { 
-    data: allData,
-    setData,
     getTestData,
     setTestData,
     __hydrated: evalHydrated 
@@ -146,6 +144,10 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       let moyenne: string | number = '';
       if (!isNaN(test1) && !isNaN(test2)) {
         moyenne = ((test1 + test2) / 2).toFixed(2);
+      } else if (!isNaN(test1)) {
+        moyenne = test1.toFixed(2);
+      } else if (!isNaN(test2)) {
+        moyenne = test2.toFixed(2);
       }
       return { ...row, moyenne };
     });
@@ -157,58 +159,60 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
   }, [dataWithCalculatedAverage]);
 
-  // --- New Summary Logic ---
-  const allTestsList = useMemo(() => Object.values(tests).flat(), [tests]);
-
   const summaryData = useMemo(() => {
-    const allCategoryPlayers = new Map<string, { nom: string; prenom: string; averages: Map<string, number> }>();
+    const allCategoryPlayers = new Map<string, { id: string; nom: string; prenom: string; averages: Map<string, number> }>();
+    
+    Object.values(tests).flat().forEach(testName => {
+        const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
+        const testData = getTestData(testKey) || [];
 
-    // Iterate over every test for this category to gather all data
-    allTestsList.forEach(testName => {
-      const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
-      const testData = getTestData(testKey) || [];
-      
-      testData.forEach(row => {
-        const playerName = `${row.prenom || ''} ${row.nom || ''}`.trim();
-        if (!playerName) return;
+        testData.forEach(row => {
+            const playerName = `${row.prenom || ''} ${row.nom || ''}`.trim();
+            if (!playerName) return;
 
-        // Use player's unique ID if available, otherwise use name as a fallback key
-        const playerKey = row.playerId || playerName;
+            const playerKey = row.playerId || row.id;
 
-        if (!allCategoryPlayers.has(playerKey)) {
-          allCategoryPlayers.set(playerKey, { nom: row.nom, prenom: row.prenom, averages: new Map() });
-        }
+            if (!allCategoryPlayers.has(playerKey)) {
+                allCategoryPlayers.set(playerKey, { id: playerKey, nom: row.nom, prenom: row.prenom, averages: new Map() });
+            }
 
-        const t1 = parseFloat(row.test1 as string);
-        const t2 = parseFloat(row.test2 as string);
-        if (!isNaN(t1) && !isNaN(t2)) {
-          const avg = (t1 + t2) / 2;
-          allCategoryPlayers.get(playerKey)!.averages.set(testName, avg);
-        }
-      });
+            const t1 = parseFloat(row.test1 as string);
+            const t2 = parseFloat(row.test2 as string);
+            let avg: number | null = null;
+            if (!isNaN(t1) && !isNaN(t2)) {
+                avg = (t1 + t2) / 2;
+            } else if (!isNaN(t1)) {
+                avg = t1;
+            } else if (!isNaN(t2)) {
+                avg = t2;
+            }
+            if (avg !== null) {
+                allCategoryPlayers.get(playerKey)!.averages.set(testName, avg);
+            }
+        });
     });
 
     return Array.from(allCategoryPlayers.values());
-  }, [getTestData, pageCategory, allTestsList]);
-  
-  const teamAverageByTest = useMemo(() => {
-      const averages = new Map<string, { total: number; count: number }>();
-      summaryData.forEach(playerData => {
-          playerData.averages.forEach((avg, testName) => {
-              if (!averages.has(testName)) {
-                  averages.set(testName, { total: 0, count: 0 });
-              }
-              const current = averages.get(testName)!;
-              current.total += avg;
-              current.count += 1;
-          });
-      });
-      
-      const finalAverages = new Map<string, number>();
-      averages.forEach((value, key) => {
-          finalAverages.set(key, value.total / value.count);
-      });
-      return finalAverages;
+  }, [getTestData, pageCategory, tests]);
+
+  const teamAveragesByTest = useMemo(() => {
+    const averages = new Map<string, { total: number; count: number }>();
+    summaryData.forEach(playerData => {
+        playerData.averages.forEach((avg, testName) => {
+            if (!averages.has(testName)) {
+                averages.set(testName, { total: 0, count: 0 });
+            }
+            const current = averages.get(testName)!;
+            current.total += avg;
+            current.count += 1;
+        });
+    });
+    
+    const finalAverages = new Map<string, number>();
+    averages.forEach((value, key) => {
+        finalAverages.set(key, value.total / value.count);
+    });
+    return finalAverages;
   }, [summaryData]);
 
 
@@ -328,7 +332,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Nom"
                         defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-auto", row.playerId ? "bg-background/50 font-medium" : "bg-background")}
+                        className={cn("h-9", row.playerId ? "bg-muted/50 font-medium" : "bg-background")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -336,20 +340,20 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Prénom"
                         defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-auto", row.playerId ? "bg-background/50 font-medium" : "bg-background")}
+                        className={cn("h-9", row.playerId ? "bg-muted/50 font-medium" : "bg-background")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-auto bg-background"/>
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-auto bg-background"/>
+                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-auto bg-background"/>
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background"/>
                     </TableCell>
                      <TableCell className="p-1">
-                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-auto bg-background"/>
+                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background"/>
                     </TableCell>
                     <TableCell className="p-2">
                       <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
@@ -417,52 +421,57 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           <div className="overflow-x-auto border rounded-md">
             <Table>
                 <TableHeader>
-                    <TableRow className="bg-muted/50 hover:bg-muted/50">
-                        <TableHead className="sticky left-0 bg-muted/50 p-2">Nom & Prénom</TableHead>
-                        {allTestsList.map(testName => (
-                            <TableHead key={testName} className="p-2 min-w-[150px] text-center">{testName}</TableHead>
-                        ))}
-                        <TableHead className="sticky right-0 bg-muted/50 p-2 font-bold text-primary text-center">Moyenne Globale</TableHead>
-                    </TableRow>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableHead rowSpan={2} className="sticky left-0 bg-muted/50 p-2 align-bottom border-b border-r">Nom & Prénom</TableHead>
+                    {Object.entries(tests).map(([category, testItems]) => (
+                      <TableHead key={category} colSpan={testItems.length} className="p-2 text-center capitalize border-b border-r">{category}</TableHead>
+                    ))}
+                    <TableHead rowSpan={2} className="sticky right-0 bg-muted/50 p-2 font-bold text-primary text-center align-bottom border-b">Moyenne Globale</TableHead>
+                  </TableRow>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    {Object.values(tests).flat().map(testName => (
+                      <TableHead key={testName} className="p-2 min-w-[150px] text-center font-normal border-r">{testName}</TableHead>
+                    ))}
+                  </TableRow>
                 </TableHeader>
                 <TableBody>
                     {summaryData.length > 0 ? (
-                        summaryData.map(playerData => {
-                           const playerAverages = Array.from(playerData.averages.values());
-                           const globalAverage = playerAverages.length > 0 ? (playerAverages.reduce((a, b) => a + b, 0) / playerAverages.length) : 0;
-                           return (
-                            <TableRow key={`${playerData.prenom}-${playerData.nom}`}>
-                                <TableCell className="sticky left-0 bg-background font-semibold p-2">
-                                  {`${playerData.prenom || ''} ${playerData.nom || ''}`.trim()}
+                        <>
+                          {summaryData.map(playerData => {
+                             const playerAverages = Array.from(playerData.averages.values());
+                             const globalAverage = playerAverages.length > 0 ? (playerAverages.reduce((a, b) => a + b, 0) / playerAverages.length) : 0;
+                             return (
+                              <TableRow key={playerData.id}>
+                                  <TableCell className="sticky left-0 bg-background font-semibold p-2 border-r">
+                                    {`${playerData.prenom || ''} ${playerData.nom || ''}`.trim()}
+                                  </TableCell>
+                                  {Object.values(tests).flat().map(testName => (
+                                      <TableCell key={testName} className="text-center p-2 border-r">
+                                          {playerData.averages.has(testName) ? playerData.averages.get(testName)!.toFixed(2) : '-'}
+                                      </TableCell>
+                                  ))}
+                                  <TableCell className="sticky right-0 bg-background font-bold text-primary text-center p-2">
+                                    {globalAverage > 0 ? globalAverage.toFixed(2) : '-'}
+                                  </TableCell>
+                              </TableRow>
+                             )
+                          })}
+                          <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableCell className="sticky left-0 bg-muted/50 font-bold p-2 border-r">Moyenne de l'Équipe</TableCell>
+                            {Object.values(tests).flat().map(testName => (
+                                <TableCell key={testName} className="text-center font-bold p-2 border-r">
+                                    {teamAveragesByTest.has(testName) ? teamAveragesByTest.get(testName)!.toFixed(2) : '-'}
                                 </TableCell>
-                                {allTestsList.map(testName => (
-                                    <TableCell key={testName} className="text-center p-2">
-                                        {playerData.averages.has(testName) ? playerData.averages.get(testName)!.toFixed(2) : '-'}
-                                    </TableCell>
-                                ))}
-                                <TableCell className="sticky right-0 bg-background font-bold text-primary text-center p-2">
-                                  {globalAverage > 0 ? globalAverage.toFixed(2) : '-'}
-                                </TableCell>
-                            </TableRow>
-                           )
-                        })
+                            ))}
+                            <TableCell className="sticky right-0 bg-muted/50 font-bold p-2"></TableCell>
+                          </TableRow>
+                        </>
                     ) : (
                         <TableRow>
-                            <TableCell colSpan={allTestsList.length + 2} className="h-24 text-center text-muted-foreground">
+                            <TableCell colSpan={Object.values(tests).flat().length + 2} className="h-24 text-center text-muted-foreground">
                                 Aucune donnée d'évaluation disponible pour ce récapitulatif.
                             </TableCell>
                         </TableRow>
-                    )}
-                    {summaryData.length > 0 && (
-                      <TableRow className="bg-muted/50 hover:bg-muted/50">
-                        <TableCell className="sticky left-0 bg-muted/50 font-bold p-2">Moyenne de l'Équipe</TableCell>
-                        {allTestsList.map(testName => (
-                            <TableCell key={testName} className="text-center font-bold p-2">
-                                {teamAverageByTest.has(testName) ? teamAverageByTest.get(testName)!.toFixed(2) : '-'}
-                            </TableCell>
-                        ))}
-                        <TableCell className="sticky right-0 bg-muted/50 font-bold p-2"></TableCell>
-                      </TableRow>
                     )}
                 </TableBody>
             </Table>
