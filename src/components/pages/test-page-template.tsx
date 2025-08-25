@@ -339,7 +339,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Nom"
                         defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-10 bg-background/50", row.playerId && "font-medium text-foreground")}
+                        className={cn("h-10", row.playerId ? "font-medium text-foreground border-transparent" : "bg-background/50")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -347,7 +347,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Prénom"
                         defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-10 bg-background/50", row.playerId && "font-medium text-foreground")}
+                        className={cn("h-10", row.playerId ? "font-medium text-foreground border-transparent" : "bg-background/50")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -485,3 +485,5 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
+
+    
