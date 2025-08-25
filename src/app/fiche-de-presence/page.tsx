@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from '@/components/ui/button';
 import { usePlayerStore } from '@/store/joueur-store';
 import { usePresenceStore, AttendanceStatus } from '@/store/presence-store';
-import { Loader2, User, UserCheck, UserX, UserClock, ShieldQuestion, ChevronLeft, ChevronRight, Download, Upload, Printer } from "lucide-react";
+import { Loader2, User, UserCheck, UserX, Clock, ShieldQuestion, ChevronLeft, ChevronRight, Download, Upload, Printer } from "lucide-react";
 import Image from 'next/image';
 import { format, addDays, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -17,7 +17,7 @@ const statusConfig: Record<AttendanceStatus, { label: string; icon: React.Elemen
   present: { label: 'Présent', icon: UserCheck, color: 'bg-emerald-500/20 text-emerald-700 border-emerald-500/30' },
   absent: { label: 'Absent', icon: UserX, color: 'bg-red-500/20 text-red-700 border-red-500/30' },
   justified: { label: 'Justifié', icon: ShieldQuestion, color: 'bg-blue-500/20 text-blue-700 border-blue-500/30' },
-  late: { label: 'En retard', icon: UserClock, color: 'bg-amber-500/20 text-amber-700 border-amber-500/30' },
+  late: { label: 'En retard', icon: Clock, color: 'bg-amber-500/20 text-amber-700 border-amber-500/30' },
 };
 
 export default function FicheDePresencePage() {
@@ -219,3 +219,4 @@ export default function FicheDePresencePage() {
   );
 }
 
+    
