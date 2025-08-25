@@ -2,89 +2,56 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-export type TestDefinition = {
-  id: string;
-  name: string;
-  unit: string;
-  description?: string;
+export type TestData = {
+  id: string; // Unique ID for the row, e.g., `${playerId}-${timestamp}`
+  playerId: string;
+  nom: string;
+  prenom: string;
+  test1: string | number;
+  date1: string;
+  test2: string | number;
+  date2: string;
+  moyenne: string | number;
 };
 
-export type TestResult = {
-  testId: string;
-  playerId: string;
-  date: string; // ISO string for date
-  value: number;
+export type TestCategory = 'formationBase' | 'preFormation' | 'formation' | 'performance';
+
+type EvaluationStateData = {
+  [key in TestCategory]?: TestData[];
 };
 
 type EvaluationState = {
-  tests: TestDefinition[];
-  results: TestResult[];
+  data: EvaluationStateData;
   __hydrated: boolean;
   setHydrated: () => void;
-  
-  addOrUpdateTest: (test: TestDefinition) => void;
-  removeTest: (testId: string) => void;
-  setTests: (tests: TestDefinition[]) => void;
-
-  setResults: (newResults: TestResult[]) => void;
-  getResultsForTest: (testId: string) => TestResult[];
+  setData: (category: TestCategory, data: TestData[]) => void;
 };
 
 export const useEvaluationStore = create<EvaluationState>()(
   persist(
-    (set, get) => ({
-      tests: [],
-      results: [],
+    (set) => ({
+      data: {
+        formationBase: [],
+        preFormation: [],
+        formation: [],
+        performance: [],
+      },
       __hydrated: false,
       setHydrated: () => set({ __hydrated: true }),
-
-      addOrUpdateTest: (test) => {
-        const existingTests = get().tests;
-        const testIndex = existingTests.findIndex(t => t.id === test.id);
-        if (testIndex > -1) {
-          const updatedTests = [...existingTests];
-          updatedTests[testIndex] = test;
-          set({ tests: updatedTests });
-        } else {
-          set({ tests: [...existingTests, test] });
-        }
-      },
-      
-      removeTest: (testId) => {
+      setData: (category, data) => {
         set((state) => ({
-          tests: state.tests.filter(t => t.id !== testId),
-          results: state.results.filter(r => r.testId !== testId), // Also remove associated results
+          data: {
+            ...state.data,
+            [category]: data,
+          },
         }));
       },
-
-      setTests: (tests) => set({ tests }),
-      
-      setResults: (newResults) => {
-        set(state => {
-            const updatedResults = [...state.results];
-            newResults.forEach(nr => {
-                const existingIndex = updatedResults.findIndex(
-                    r => r.testId === nr.testId && r.playerId === nr.playerId && r.date === nr.date
-                );
-                if (existingIndex > -1) {
-                    updatedResults[existingIndex] = nr; // Update if exists
-                } else {
-                    updatedResults.push(nr); // Add if new
-                }
-            });
-            return { results: updatedResults };
-        });
-      },
-
-      getResultsForTest: (testId: string) => {
-        return get().results.filter(r => r.testId === testId);
-      }
     }),
     {
-      name: 'evaluation-storage',
+      name: 'evaluation-storage-v2', // new version to avoid conflicts
       storage: createJSONStorage(() => localStorage),
-       onRehydrateStorage: () => (state) => {
-          if(state) state.setHydrated();
+      onRehydrateStorage: () => (state) => {
+        if (state) state.setHydrated();
       },
     }
   )
