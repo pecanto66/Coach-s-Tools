@@ -59,7 +59,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const [selectedTestOption, setSelectedTestOption] = useState(tests[Object.keys(tests)[0] as keyof typeof tests][0]);
   const [isClient, setIsClient] = useState(false);
   const [saisieSortConfig, setSaisieSortConfig] = useState<{ key: SortKeySaisie; order: SortOrder }>({ key: 'index', order: 'asc' });
-  const [recapSortConfig, setRecapSortConfig] = useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
+  const [recapSortConfig, setRecapSortConfig]_useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
 
   useEffect(() => {
@@ -78,8 +78,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   }, []);
 
   const displayData = useMemo(() => {
-    const data = getTestData(currentTestKey) || [];
-    let combinedList: TestData[] = [];
+    let data = getTestData(currentTestKey) || [];
 
     const dataMap = new Map<string, TestData>();
     data.forEach(d => {
@@ -87,8 +86,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         else dataMap.set(d.id, d);
     });
 
-    players.forEach(p => {
+    let combinedList: TestData[] = players.map(p => {
       const rowData = dataMap.get(p.id);
+      dataMap.delete(p.id); // Remove from map to avoid duplicates
        const updatedRow = {
           id: rowData?.id || `${pageCategory}-${p.id}-${currentTestKey}`, // Ensure unique ID per test
           playerId: p.id,
@@ -101,12 +101,11 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           moyenne: ''
        };
        updatedRow.moyenne = calculateRowAverage(updatedRow);
-       combinedList.push(updatedRow);
-       dataMap.delete(p.id);
+       return updatedRow;
     });
 
     dataMap.forEach(d => {
-       if(!d.playerId) {
+       if(!d.playerId) { // Only add manual entries that weren't matched
          d.moyenne = calculateRowAverage(d);
          combinedList.push(d);
        }
@@ -130,6 +129,13 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
             return saisieSortConfig.order === 'asc' ? numA - numB : numB - numA;
         }
+        
+        // Handle sorting for nom and prenom
+        if (saisieSortConfig.key === 'nom' || saisieSortConfig.key === 'prenom') {
+             const strA = (a[saisieSortConfig.key] || '').toString();
+             const strB = (b[saisieSortConfig.key] || '').toString();
+             return saisieSortConfig.order === 'asc' ? strA.localeCompare(strB) : strB.localeCompare(strA);
+        }
 
         if (typeof aValue === 'string' && typeof bValue === 'string') {
           return saisieSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
@@ -143,7 +149,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         if (bValue === undefined || bValue === null || bValue === '') return saisieSortConfig.order === 'asc' ? -1 : 1;
         
         if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
-        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : 1;
+        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1; // Corrected this line
         return 0;
       });
     }
@@ -159,24 +165,34 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     setRecapSortConfig({ key: 'nomPrenom', order: 'asc' });
   };
   
- const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
-    let updatedData = [...displayData]; 
-    const rowIndex = updatedData.findIndex(row => row.id === id);
+ const handleInputChange = (id: string, field: keyof Omit<TestData, 'id'>, value: string | number) => {
+    let currentData = getTestData(currentTestKey) || [];
+    const rowIndex = currentData.findIndex(row => row.id === id);
 
+    let updatedRow;
     if (rowIndex !== -1) {
-        const updatedRow = { ...updatedData[rowIndex], [field]: value };
-        
-        updatedRow.moyenne = calculateRowAverage(updatedRow);
-
-        updatedData[rowIndex] = updatedRow;
-        
-        const nonEmptyData = updatedData.filter(d => 
-            (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
-            d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
-        );
-        
-        setTestData(currentTestKey, nonEmptyData);
+        updatedRow = { ...currentData[rowIndex], [field]: value };
+    } else {
+       // This case handles players from the global store who don't have an entry for this test yet.
+       const playerFromDisplay = displayData.find(p => p.id === id);
+       if (!playerFromDisplay) return; // Should not happen
+       
+       const newRow: TestData = {
+           ...playerFromDisplay,
+           test1: '', date1: '', test2: '', date2: '', moyenne: '' // Default empty values
+       };
+       updatedRow = { ...newRow, [field]: value };
+       currentData.push(updatedRow);
     }
+    
+    updatedRow.moyenne = calculateRowAverage(updatedRow);
+
+    const finalData = currentData.map(d => d.id === id ? updatedRow : d).filter(d => 
+        (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
+        d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
+    );
+    
+    setTestData(currentTestKey, finalData);
   };
   
   const handleReset = () => {
@@ -186,16 +202,21 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const handleRowDelete = () => {
       if (!rowToDelete) return;
-      const updatedData = displayData.filter(row => row.id !== rowToDelete.id)
-        .filter(d => (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || !!d.playerId);
-      setTestData(currentTestKey, updatedData);
+      const updatedData = displayData.filter(row => row.id !== rowToDelete.id);
+      // Filter out empty rows before saving
+      const nonEmptyData = updatedData.filter(d => 
+          (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
+          d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
+      );
+      setTestData(currentTestKey, nonEmptyData);
       toast({title: "Ligne supprimée", description: `L'entrée pour ${rowToDelete.prenom} ${rowToDelete.nom} a été supprimée.`});
       setRowToDelete(null);
   };
   
   const handleAddRow = () => {
     const currentData = getTestData(currentTestKey) || [];
-    if (currentData.length >= MAX_ROWS) {
+    const totalRows = displayData.length;
+    if (totalRows >= MAX_ROWS) {
         toast({
             variant: "destructive",
             title: "Limite atteinte",
@@ -224,6 +245,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       order = 'desc';
     } else if (saisieSortConfig.key === key && saisieSortConfig.order === 'desc') {
         order = null; // Reset sorting
+        key = 'index'; // Default sort
+        order = 'asc';
     }
     setSaisieSortConfig({ key, order });
   };
@@ -234,6 +257,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       order = 'desc';
     } else if (recapSortConfig.key === key && recapSortConfig.order === 'desc') {
         order = null; // Reset sorting
+        key = 'nomPrenom';
+        order = 'asc';
     }
     setRecapSortConfig({ key, order });
   };
@@ -246,6 +271,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     const allPlayersFromStore = players;
     const allManualPlayers = new Map<string, { id: string; nom: string; prenom: string }>();
 
+    // Gather all unique manual players from all tests in this category
     Object.values(tests).flat().forEach(testName => {
         const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
         const dataForTest = getTestData(testKey) || [];
@@ -387,12 +413,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 </DropdownMenu>
               ))}
             </div>
-            <div className="flex flex-wrap gap-2 p-4 border rounded-md bg-muted/50">
-              <div className="w-40 space-y-1">
+            <div className="flex flex-wrap gap-2 p-4 border rounded-md bg-muted/50 items-end">
+              <div className="space-y-1">
                 <label className="text-sm font-medium text-muted-foreground">Titre</label>
-                <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize" />
+                <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize w-40" />
               </div>
-              <div className="w-56 space-y-1">
+              <div className="space-y-1 flex-grow min-w-[224px]">
                 <label className="text-sm font-medium text-muted-foreground">Test</label>
                 <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
               </div>
@@ -430,15 +456,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table>
                 <colgroup>
-                  <col style={{ width: '50px' }} />
-                  <col style={{ width: '150px' }} />
-                  <col style={{ width: '150px' }} />
-                  <col style={{ width: '120px' }} />
-                  <col style={{ width: '160px' }} />
-                  <col style={{ width: '120px' }} />
-                  <col style={{ width: '160px' }} />
+                  <col style={{ width: '40px' }} />
+                  <col style={{ width: '130px' }} />
+                  <col style={{ width: '130px' }} />
                   <col style={{ width: '100px' }} />
-                  <col style={{ width: '60px' }} />
+                  <col style={{ width: '150px' }} />
+                  <col style={{ width: '100px' }} />
+                  <col style={{ width: '150px' }} />
+                  <col style={{ width: '100px' }} />
+                  <col style={{ width: '50px' }} />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -494,7 +520,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Nom"
                           defaultValue={row.nom} 
                           onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                          className={cn("h-10 text-base", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
+                          className={cn("h-9 text-sm", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
@@ -503,30 +529,37 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Prénom"
                           defaultValue={row.prenom} 
                           onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                          className={cn("h-10 text-base", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
+                          className={cn("h-9 text-sm", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-10 bg-background/80 text-base"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-10 bg-background/80 text-base"/>
+                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-10 bg-background/80 text-base"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                        <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/80 text-base"/>
+                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-10 text-base" placeholder="-" />
+                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-9 text-sm" placeholder="-" />
                       </TableCell>
                       <TableCell className="text-right p-1">
-                          <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                       </TableCell>
                     </TableRow>
                   ))}
+                  {displayData.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center h-24 text-muted-foreground">
+                        Aucun joueur. Ajoutez des joueurs depuis la "Fiche Info" ou manuellement.
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -536,7 +569,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     variant="outline" 
                     disabled={displayData.length >= MAX_ROWS}
                 >
-                    <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une ligne
+                    <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une ligne manuelle
                 </Button>
             </div>
           </CardContent>
@@ -664,7 +697,3 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
-
-    
-
-    
