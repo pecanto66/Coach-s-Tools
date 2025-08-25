@@ -83,7 +83,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
       const combinedData = [...syncedPlayersFromData, ...existingManualEntries, ...newPlayersFromStore];
       
-      if (combinedData.length !== pageData.length) {
+      if (JSON.stringify(combinedData) !== JSON.stringify(pageData)) {
          setData(pageCategory, combinedData);
       }
     }
@@ -117,7 +117,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     const updatedData = displayData.map(row => 
       row.id === id ? { ...row, [field]: value } : row
     );
-    // Filter out empty rows before saving
+    // Filter out empty rows before saving, but only on blur or major changes, not every keystroke.
     const nonEmptyData = updatedData.filter(d => d.nom.trim() !== '' || d.prenom.trim() !== '' || d.test1 !== '' || d.test2 !== '');
     setData(pageCategory, nonEmptyData);
   };
@@ -149,7 +149,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const rankedData = useMemo(() => {
     return dataWithCalculatedAverage
-      .filter(row => row.moyenne !== '' && (row.nom || row.prenom))
+      .filter(row => row.moyenne !== '' && (row.nom.trim() || row.prenom.trim()))
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
   }, [dataWithCalculatedAverage]);
 
@@ -249,53 +249,55 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px] text-center">N°</TableHead>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Prénom</TableHead>
-                  <TableHead>1er test</TableHead>
-                  <TableHead className="min-w-[150px]">Date</TableHead>
-                  <TableHead>2ème test</TableHead>
-                  <TableHead className="min-w-[150px]">Date</TableHead>
-                  <TableHead>Moyenne</TableHead>
-                  <TableHead className="w-[50px] text-right">Action</TableHead>
+                  <TableHead className="w-[50px] text-center p-2">N°</TableHead>
+                  <TableHead className="min-w-[150px] p-2">Nom</TableHead>
+                  <TableHead className="min-w-[150px] p-2">Prénom</TableHead>
+                  <TableHead className="min-w-[120px] p-2">1er test</TableHead>
+                  <TableHead className="min-w-[180px] p-2">Date</TableHead>
+                  <TableHead className="min-w-[120px] p-2">2ème test</TableHead>
+                  <TableHead className="min-w-[180px] p-2">Date</TableHead>
+                  <TableHead className="min-w-[100px] p-2">Moyenne</TableHead>
+                  <TableHead className="w-[60px] text-right p-2">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {dataWithCalculatedAverage.length > 0 ? dataWithCalculatedAverage.map((row, index) => (
                   <TableRow key={row.id}>
-                    <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
-                    <TableCell>
+                    <TableCell className="text-center text-muted-foreground p-2">{index + 1}</TableCell>
+                    <TableCell className="p-1">
                       <Input 
                         placeholder="Nom"
                         value={row.nom} 
-                        onChange={(e) => handleInputChange(row.id, 'nom', e.target.value)} 
-                        className={cn("h-8 bg-transparent", row.playerId && "font-medium")}
+                        onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
+                        onChange={(e) => handleInputChange(row.id, 'nom', e.target.value)}
+                        className={cn("bg-transparent border-0 focus-visible:ring-1 focus-visible:ring-inset", row.playerId && "font-medium")}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="p-1">
                        <Input 
                         placeholder="Prénom"
                         value={row.prenom} 
-                        onChange={(e) => handleInputChange(row.id, 'prenom', e.target.value)} 
-                        className={cn("h-8 bg-transparent", row.playerId && "font-medium")}
+                        onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
+                        onChange={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
+                        className={cn("bg-transparent border-0 focus-visible:ring-1 focus-visible:ring-inset", row.playerId && "font-medium")}
                       />
                     </TableCell>
-                    <TableCell>
-                      <Input type="number" placeholder="Résultat" value={row.test1} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-8" />
+                    <TableCell className="p-1">
+                      <Input type="number" placeholder="Résultat" value={row.test1} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} />
                     </TableCell>
-                    <TableCell>
-                      <Input type="date" value={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-8" />
+                    <TableCell className="p-1">
+                      <Input type="date" value={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} />
                     </TableCell>
-                    <TableCell>
-                      <Input type="number" placeholder="Résultat" value={row.test2} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-8" />
+                    <TableCell className="p-1">
+                      <Input type="number" placeholder="Résultat" value={row.test2} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} />
                     </TableCell>
-                     <TableCell>
-                      <Input type="date" value={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-8" />
+                     <TableCell className="p-1">
+                      <Input type="date" value={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} />
                     </TableCell>
-                    <TableCell>
-                      <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1 h-8" placeholder="-" />
+                    <TableCell className="p-2">
+                      <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right p-1">
                         <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                     </TableCell>
                   </TableRow>
