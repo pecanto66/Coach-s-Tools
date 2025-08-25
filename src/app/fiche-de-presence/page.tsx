@@ -37,9 +37,9 @@ export default function FicheDePresencePage() {
   const handleStatusChange = (playerId: string, day: number) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     const dateKey = format(date, 'yyyy-MM-dd');
-    const isPresent = monthlyAttendances[playerId]?.[dateKey] || false;
+    const currentStatus = monthlyAttendances[playerId]?.[dateKey];
     
-    setAttendance(monthKey, playerId, dateKey, isPresent ? 'absent' : 'present'); 
+    setAttendance(monthKey, playerId, dateKey, currentStatus === 'present' ? 'absent' : 'present'); 
   };
   
   const handleNameChange = (playerId: string, newName: string) => {
@@ -63,26 +63,23 @@ export default function FicheDePresencePage() {
     const playerMap = new Map<string, Player>(players.map(p => [p.id, p]));
     const currentMonthManualNames = manualNames[monthKey] || {};
 
-    const combinedList = players.map(p => ({
+    let combinedList = players.map(p => ({
         ...p,
         displayName: currentMonthManualNames[p.id] !== undefined ? currentMonthManualNames[p.id] : `${p.prenom} ${p.nom}`,
     }));
     
     const existingIds = new Set(players.map(p => p.id));
-    for (let i = 1; i <= TOTAL_ROWS; i++) {
-        const manualId = `manual-${i}`;
-        if (combinedList.length < TOTAL_ROWS && !existingIds.has(manualId)) {
-            const displayName = currentMonthManualNames[manualId] !== undefined ? currentMonthManualNames[manualId] : '';
-            if (players.length + Object.keys(currentMonthManualNames).filter(k => k.startsWith('manual-')).length < TOTAL_ROWS && displayName === '') {
-                 if(combinedList.some(p=>p.id === manualId)) continue;
-                 combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName: '' });
-            } else if (displayName !== '') {
-                 if(combinedList.some(p=>p.id === manualId)) continue;
-                 combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName });
+    
+    // Add players with manual names who are not in the main player list
+    Object.keys(currentMonthManualNames).forEach(manualId => {
+        if (!existingIds.has(manualId)) {
+            if (!combinedList.some(p => p.id === manualId)) {
+                 combinedList.push({ id: manualId, prenom: '', nom: '', dateNaissance:'', displayName: currentMonthManualNames[manualId] });
             }
         }
-    }
-    
+    });
+
+    // Fill up to TOTAL_ROWS with empty rows
     while(combinedList.length < TOTAL_ROWS) {
         const manualId = `manual-${combinedList.length + 1}`;
         if(!combinedList.some(p => p.id === manualId)){
@@ -116,13 +113,13 @@ export default function FicheDePresencePage() {
   };
 
   const handleExport = () => {
-    if (Object.keys(attendances).length === 0) {
+    if (Object.keys(attendances).length === 0 && Object.keys(manualNames).length === 0) {
       toast({ variant: 'destructive', title: "Aucune donnée", description: "Il n'y a aucune donnée de présence à exporter." });
       return;
     }
     const dataToExport = {
-      attendances: get().attendances,
-      manualNames: get().manualNames
+      attendances: usePresenceStore.getState().attendances,
+      manualNames: usePresenceStore.getState().manualNames
     }
     const dataStr = JSON.stringify(dataToExport, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
@@ -161,7 +158,11 @@ export default function FicheDePresencePage() {
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({length: 10}, (_, i) => currentYear - 5 + i);
 
-  const { get } = usePresenceStore;
+  useEffect(() => {
+    if (isClient && displayPlayers.length > 0) {
+      handleNameChange(displayPlayers[0].id, '');
+    }
+  }, [isClient]);
 
   if (!isClient || !playersHydrated || !presenceHydrated) {
     return (
@@ -259,9 +260,9 @@ export default function FicheDePresencePage() {
                                     <TableCell 
                                         key={day.dateKey} 
                                         className={cn(
-                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent/80 transition-colors", 
+                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-primary/10 transition-colors", 
                                             (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/60' : '',
-                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-accent text-accent-foreground' : '',
+                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-primary/20 text-primary-foreground' : '',
                                             day.dateKey === todayKey && 'bg-primary/10'
                                         )} 
                                         onClick={() => handleStatusChange(player.id, day.dayNumber)}>
@@ -300,10 +301,7 @@ export default function FicheDePresencePage() {
           .bg-muted, .bg-muted\\/50, .bg-muted\\/60 {
             background-color: #f1f5f9 !important;
           }
-          .bg-accent {
-            background-color: hsl(var(--accent)) !important;
-          }
-           .bg-primary\\/10 {
+          .bg-primary\\/10 {
             background-color: hsla(var(--primary), 0.1) !important;
           }
           .bg-primary\\/20 {
@@ -338,5 +336,7 @@ export default function FicheDePresencePage() {
     </div>
   );
 }
+
+    
 
     
