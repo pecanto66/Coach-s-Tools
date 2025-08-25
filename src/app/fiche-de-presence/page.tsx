@@ -179,7 +179,7 @@ export default function FicheDePresencePage() {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="border-b">
             <div className="flex flex-wrap justify-between items-center gap-4">
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="icon" onClick={() => handleDateChange('prev')}><ChevronLeft/></Button>
@@ -215,21 +215,23 @@ export default function FicheDePresencePage() {
                 </div>
             </div>
         </CardHeader>
-        <CardContent>
-            <div className="overflow-x-auto border rounded-lg">
-                <Table className="min-w-max">
+        <CardContent className="p-0">
+            <div className="overflow-x-auto border-t">
+                <Table className="min-w-max border-collapse">
                     <TableHeader>
                         <TableRow className="bg-muted/50">
-                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-10 w-[50px]">N°</TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[250px]">Nom & Prénom</TableHead>
-                            <TableHead colSpan={daysInMonth} className="p-0 text-center border-l border-b h-auto">Jours</TableHead>
-                            <TableHead rowSpan={2} className="p-2 text-center align-bottom w-[80px] border-l">Total</TableHead>
+                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r">N°</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r">Nom & Prénom</TableHead>
+                            <TableHead colSpan={daysInMonth} className="p-0 text-center border-b h-auto">
+                                <div className="border-l py-2">Jours</div>
+                            </TableHead>
+                            <TableHead rowSpan={2} className="p-2 text-center align-bottom w-[80px] border-l bg-muted/50">Total</TableHead>
                         </TableRow>
                         <TableRow className="bg-muted/50">
-                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-10 w-[50px]"></TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-10 w-[250px]">Dates</TableHead>
+                            <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r"></TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r">Dates</TableHead>
                             {daysArray.map(day => (
-                                <TableHead key={day.dayNumber} className={cn("p-2 text-center border-l w-12", day.dayName.startsWith('s') || day.dayName.startsWith('d') ? 'bg-muted' : '')}>
+                                <TableHead key={day.dayNumber} className={cn("p-2 text-center border-l w-12", (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted' : '')}>
                                     <div className="text-xs font-normal capitalize">{day.dayName}</div>
                                     <div className="font-bold">{day.dayNumber}</div>
                                 </TableHead>
@@ -238,8 +240,8 @@ export default function FicheDePresencePage() {
                     </TableHeader>
                     <TableBody>
                         {displayPlayers.map((player, index) => (
-                            <TableRow key={player.id}>
-                                <TableCell className="p-2 sticky left-0 bg-background z-10 w-[50px] border-r">{index + 1}</TableCell>
+                            <TableRow key={player.id} className="hover:bg-transparent">
+                                <TableCell className="p-2 sticky left-0 bg-background z-10 w-[50px] border-r text-center">{index + 1}</TableCell>
                                 <TableCell className="p-0 font-medium sticky left-[50px] bg-background z-10 w-[250px] border-r">
                                   <Input
                                     type="text"
@@ -250,7 +252,14 @@ export default function FicheDePresencePage() {
                                   />
                                 </TableCell>
                                 {daysArray.map(day => (
-                                    <TableCell key={day.dateKey} className={cn("p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent", day.dayName.startsWith('s') || day.dayName.startsWith('d') ? 'bg-muted/50' : '')} onClick={() => handleStatusChange(player.id, day.dayNumber)}>
+                                    <TableCell 
+                                        key={day.dateKey} 
+                                        className={cn(
+                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent transition-colors", 
+                                            (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/50' : '',
+                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-primary/10' : ''
+                                        )} 
+                                        onClick={() => handleStatusChange(player.id, day.dayNumber)}>
                                         {monthlyAttendances[player.id]?.[day.dateKey] === 'present' && <X className="w-5 h-5 mx-auto text-primary" />}
                                     </TableCell>
                                 ))}
@@ -265,14 +274,12 @@ export default function FicheDePresencePage() {
 
       <style jsx global>{`
         @media print {
-          .no-print {
-            display: none !important;
-          }
           body {
-            background-color: white !important;
-            font-size: 10px;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+          .no-print {
+            display: none !important;
           }
           .printable-area {
             padding: 0;
@@ -282,11 +289,17 @@ export default function FicheDePresencePage() {
             border: none !important;
             box-shadow: none !important;
           }
-           .overflow-x-auto {
+          .overflow-x-auto {
             overflow: visible !important;
           }
-          .bg-muted, .bg-muted\/50 {
+          .bg-muted, .bg-muted\\/50 {
             background-color: #f1f5f9 !important;
+          }
+          .bg-primary\\/10 {
+            background-color: hsla(var(--primary), 0.1) !important;
+          }
+          .text-primary {
+            color: hsl(var(--primary)) !important;
           }
           .sticky {
             position: static !important;
@@ -296,11 +309,23 @@ export default function FicheDePresencePage() {
           }
           .w-12 { width: 2.5rem !important; }
           input {
-             border: none !important;
-             box-shadow: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            background-color: transparent !important;
+          }
+          .border, .border-r, .border-l, .border-b {
+            border-color: #e2e8f0 !important;
+          }
+          .table-header, .table-cell {
+              padding: 0.5rem !important;
+          }
+          body, .table {
+            font-size: 10px;
           }
         }
       `}</style>
     </div>
   );
 }
+
+    
