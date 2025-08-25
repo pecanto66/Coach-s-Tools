@@ -67,7 +67,6 @@ export default function FicheDePresencePage() {
         displayName: currentMonthManualNames[p.id] !== undefined ? currentMonthManualNames[p.id] : `${p.prenom} ${p.nom}`,
     }));
     
-    // Add manual rows up to TOTAL_ROWS
     const existingIds = new Set(players.map(p => p.id));
     for (let i = 1; i <= TOTAL_ROWS; i++) {
         const manualId = `manual-${i}`;
@@ -219,17 +218,17 @@ export default function FicheDePresencePage() {
             <div className="overflow-x-auto border-t">
                 <Table className="min-w-max border-collapse">
                     <TableHeader>
-                        <TableRow className="bg-muted/50">
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r">N°</TableHead>
                             <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r">Nom & Prénom</TableHead>
                             <TableHead colSpan={daysInMonth} className="p-0 text-center border-b h-auto">
-                                <div className="border-l py-2">Jours</div>
+                                <div className="border-l py-2 font-semibold">Jours</div>
                             </TableHead>
                             <TableHead rowSpan={2} className="p-2 text-center align-bottom w-[80px] border-l bg-muted/50">Total</TableHead>
                         </TableRow>
-                        <TableRow className="bg-muted/50">
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r"></TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r">Dates</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] border-r font-semibold">Dates</TableHead>
                             {daysArray.map(day => (
                                 <TableHead key={day.dayNumber} className={cn("p-2 text-center border-l w-12", (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted' : '')}>
                                     <div className="text-xs font-normal capitalize">{day.dayName}</div>
@@ -255,15 +254,15 @@ export default function FicheDePresencePage() {
                                     <TableCell 
                                         key={day.dateKey} 
                                         className={cn(
-                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent transition-colors", 
-                                            (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/50' : '',
-                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-primary/10' : ''
+                                            "p-0 text-center border-l w-12 h-12 cursor-pointer hover:bg-accent/80 transition-colors", 
+                                            (day.dayName === 'sam' || day.dayName === 'dim') ? 'bg-muted/60' : '',
+                                            monthlyAttendances[player.id]?.[day.dateKey] === 'present' ? 'bg-accent text-accent-foreground' : ''
                                         )} 
                                         onClick={() => handleStatusChange(player.id, day.dayNumber)}>
                                         {monthlyAttendances[player.id]?.[day.dateKey] === 'present' && <X className="w-5 h-5 mx-auto text-primary" />}
                                     </TableCell>
                                 ))}
-                                <TableCell className="p-2 text-center font-bold text-lg border-l">{playerTotals[player.id] || 0}</TableCell>
+                                <TableCell className="p-2 text-center font-bold text-lg border-l bg-muted/50">{playerTotals[player.id] || 0}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
@@ -292,11 +291,11 @@ export default function FicheDePresencePage() {
           .overflow-x-auto {
             overflow: visible !important;
           }
-          .bg-muted, .bg-muted\\/50 {
+          .bg-muted, .bg-muted\\/50, .bg-muted\\/60 {
             background-color: #f1f5f9 !important;
           }
-          .bg-primary\\/10 {
-            background-color: hsla(var(--primary), 0.1) !important;
+          .bg-accent {
+            background-color: hsl(var(--accent)) !important;
           }
           .text-primary {
             color: hsl(var(--primary)) !important;
