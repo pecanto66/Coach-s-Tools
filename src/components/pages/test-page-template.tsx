@@ -466,14 +466,14 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table>
                 <colgroup>
-                  <col className="w-[50px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
+                  <col className="w-[40px]" />
+                  <col className="w-[120px]" />
+                  <col className="w-[120px]" />
+                  <col className="w-[90px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[90px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[90px]" />
                   <col className="w-[60px]" />
                 </colgroup>
                 <TableHeader>
@@ -495,7 +495,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>
                         <div className="flex items-center gap-1">
-                            1er test <ArrowUpDown className="h-3 w-3" />
+                            Note <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>
@@ -505,7 +505,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>
                          <div className="flex items-center gap-1">
-                            2ème test <ArrowUpDown className="h-3 w-3" />
+                            Note <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
