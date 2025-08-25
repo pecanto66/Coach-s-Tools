@@ -369,15 +369,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
               <CardDescription>Choisissez une catégorie et un test spécifique à évaluer.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-end gap-4">
+            <div className="flex flex-wrap items-end gap-2">
               {Object.entries(tests).map(([title, options]) => (
                 <DropdownMenu key={title}>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="capitalize">
-                      {title} <ChevronDown className="ml-2 h-4 w-4" />
+                    <Button variant="outline" className="capitalize w-40 justify-between">
+                      <span>{title}</span> <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent>
+                  <DropdownMenuContent className="w-56">
                     {options.map(option => (
                       <DropdownMenuItem key={option} onSelect={() => handleTestSelection(title, option)}>
                         {option}
@@ -387,12 +387,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 </DropdownMenu>
               ))}
             </div>
-            <div className="flex flex-wrap gap-4 p-4 border rounded-md bg-muted/50">
-              <div className="flex-1 min-w-[200px] space-y-1">
+            <div className="flex flex-wrap gap-2 p-4 border rounded-md bg-muted/50">
+              <div className="w-40 space-y-1">
                 <label className="text-sm font-medium text-muted-foreground">Titre</label>
-                <Input readOnly value={selectedTestTitle} placeholder="Catégorie du test..." className="bg-background capitalize" />
+                <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize" />
               </div>
-              <div className="flex-1 min-w-[300px] space-y-1">
+              <div className="w-56 space-y-1">
                 <label className="text-sm font-medium text-muted-foreground">Test</label>
                 <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
               </div>
@@ -664,5 +664,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
+
+    
 
     
