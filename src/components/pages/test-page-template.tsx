@@ -143,7 +143,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         if (bValue === undefined || bValue === null || bValue === '') return saisieSortConfig.order === 'asc' ? -1 : 1;
         
         if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
-        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1;
+        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : 1;
         return 0;
       });
     }
@@ -368,8 +368,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
               <CardTitle>Sélection du Test</CardTitle>
               <CardDescription>Choisissez une catégorie et un test spécifique à évaluer.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-4 mb-6">
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-end gap-4">
               {Object.entries(tests).map(([title, options]) => (
                 <DropdownMenu key={title}>
                   <DropdownMenuTrigger asChild>
@@ -664,3 +664,5 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
+
+    
