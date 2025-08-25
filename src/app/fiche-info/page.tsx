@@ -136,8 +136,7 @@ export default function FicheInfoPage() {
             const newPlayer = { ...data, id: Date.now().toString() };
             addPlayer(newPlayer);
             toast({ title: "Joueur ajouté", description: `${data.prenom} ${data.nom} a été ajouté à la liste.` });
-            router.push('/liste-des-joueurs');
-            return; 
+            handleSelectPlayer(newPlayer.id);
         }
     } catch (error) {
         toast({ variant: 'destructive', title: "Erreur", description: "Une erreur est survenue lors de la sauvegarde."})
@@ -151,9 +150,14 @@ export default function FicheInfoPage() {
     if (currentIndex === -1 || filteredPlayers.length < 2) return;
     const newIndex = direction === 'prev' ? (currentIndex - 1 + filteredPlayers.length) % filteredPlayers.length : (currentIndex + 1) % filteredPlayers.length;
     const newPlayerId = filteredPlayers[newIndex].id;
-    setSelectedPlayerId(newPlayerId);
-    router.push(`/fiche-info?id=${newPlayerId}`, { scroll: false });
+    handleSelectPlayer(newPlayerId);
   }
+
+  const handleDeleteClick = () => {
+    if (selectedPlayer) {
+      setPlayerToDelete(selectedPlayer);
+    }
+  };
 
   const handleDeletePlayer = () => {
     if (playerToDelete) {
@@ -161,14 +165,13 @@ export default function FicheInfoPage() {
       removePlayer(playerToDelete.id);
       toast({ title: "Joueur supprimé", description: `La fiche de ${playerToDelete.prenom} ${playerToDelete.nom} a été supprimée.` });
       
-      const nextPlayerIndex = players.length > 1 ? (currentIndex > 0 ? currentIndex - 1 : 0) : -1;
-      if (nextPlayerIndex !== -1 && players[nextPlayerIndex]) {
-          const nextPlayerId = players[nextPlayerIndex].id;
-          setSelectedPlayerId(nextPlayerId);
-          router.push(`/fiche-info?id=${nextPlayerId}`, { scroll: false });
+      const newPlayersList = players.filter(p => p.id !== playerToDelete.id);
+      if (newPlayersList.length > 0) {
+          const nextPlayerIndex = currentIndex > 0 ? currentIndex - 1 : 0;
+          const nextPlayerId = newPlayersList[nextPlayerIndex].id;
+          handleSelectPlayer(nextPlayerId);
       } else {
-          setSelectedPlayerId(null);
-          router.push('/fiche-info', { scroll: false });
+          handleResetForm();
       }
       setPlayerToDelete(null);
     }
@@ -207,11 +210,9 @@ export default function FicheInfoPage() {
             toast({ title: "Importation réussie", description: `${importedPlayers.length} joueurs ont été importés.`});
             if (importedPlayers.length > 0) {
               const firstPlayerId = importedPlayers[0].id;
-              setSelectedPlayerId(firstPlayerId);
-              router.push(`/fiche-info?id=${firstPlayerId}`, { scroll: false });
+              handleSelectPlayer(firstPlayerId);
             } else {
-              setSelectedPlayerId(null);
-              router.push('/fiche-info', { scroll: false });
+              handleResetForm();
             }
 
         } catch (error) {
@@ -283,8 +284,8 @@ export default function FicheInfoPage() {
               className="w-full md:w-[300px]"
             />
             <div className="flex gap-1">
-                <Button variant="outline" size="icon" onClick={() => handleNavigation('prev')} disabled={players.length < 2}><ChevronLeft/></Button>
-                <Button variant="outline" size="icon" onClick={() => handleNavigation('next')} disabled={players.length < 2}><ChevronRight/></Button>
+                <Button variant="outline" size="icon" onClick={() => handleNavigation('prev')} disabled={filteredPlayers.length < 2}><ChevronLeft/></Button>
+                <Button variant="outline" size="icon" onClick={() => handleNavigation('next')} disabled={filteredPlayers.length < 2}><ChevronRight/></Button>
             </div>
           </div>
         </CardHeader>
@@ -392,7 +393,7 @@ export default function FicheInfoPage() {
               </Button>
             </div>
             {selectedPlayer && (
-              <Button type="button" variant="destructive" onClick={() => setPlayerToDelete(selectedPlayer)}>
+              <Button type="button" variant="destructive" onClick={handleDeleteClick}>
                 <Trash2 className="mr-2 h-4 w-4" /> Supprimer la fiche
               </Button>
             )}
