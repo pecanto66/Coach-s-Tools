@@ -232,7 +232,7 @@ export default function FicheDePresencePage() {
                     <TableHeader>
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
                             <TableHead className="p-2 sticky left-0 bg-muted/50 z-20 w-[50px] border-r text-center align-middle" rowSpan={2}>N°</TableHead>
-                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[250px] text-center align-middle" rowSpan={2}>Nom & Prénom</TableHead>
+                            <TableHead className="p-2 sticky left-[50px] bg-muted/50 z-20 w-[300px] text-center align-middle" rowSpan={2}>Nom & Prénom</TableHead>
                             {daysArray.map(day => (
                                 <TableHead key={day.dayNumber} className={cn(
                                     "p-2 text-center border-l w-12",
@@ -259,7 +259,7 @@ export default function FicheDePresencePage() {
                             return (
                             <TableRow key={player.id} className="hover:bg-transparent">
                                 <TableCell className="p-2 sticky left-0 bg-background z-10 w-[50px] border-r text-center">{index + 1}</TableCell>
-                                <TableCell className="p-0 font-medium sticky left-[50px] bg-background z-10 w-[250px]">
+                                <TableCell className="p-0 font-medium sticky left-[50px] bg-background z-10 w-[300px]">
                                   <Input
                                     type="text"
                                     value={player.displayName}
