@@ -25,8 +25,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { cn } from '@/lib/utils';
 
 interface TestPageTemplateProps {
   pageTitle: string;
@@ -38,6 +38,8 @@ interface TestPageTemplateProps {
     mental: string[];
   };
 }
+
+const TOTAL_ROWS = 30;
 
 export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTemplateProps) {
   const { toast } = useToast();
@@ -53,42 +55,57 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const [isClient, setIsClient] = useState(false);
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
 
-  const pageData = useMemo(() => {
-    return allData[pageCategory] || [];
-  }, [allData, pageCategory]);
-  
   useEffect(() => {
     setIsClient(true);
   }, []);
+  
+  const pageData = useMemo(() => {
+    return allData[pageCategory] || [];
+  }, [allData, pageCategory]);
 
   useEffect(() => {
-    if (playersHydrated && evalHydrated) {
-      // Synchronize player list with evaluation data
-      const existingPlayerIds = new Set(pageData.map(d => d.playerId));
-      const newPlayersData = players
+    if (playersHydrated && evalHydrated && isClient) {
+      const existingPlayerIds = new Set(pageData.map(d => d.playerId).filter(Boolean));
+      const newPlayersFromStore = players
         .filter(p => !existingPlayerIds.has(p.id))
         .map(p => ({
-          id: `${pageCategory}-${p.id}`, // More robust unique ID
+          id: `${pageCategory}-${p.id}`,
           playerId: p.id,
           nom: p.nom,
           prenom: p.prenom,
-          test1: '',
-          date1: '',
-          test2: '',
-          date2: '',
-          moyenne: '',
+          test1: '', date1: '', test2: '', date2: '', moyenne: '',
         }));
 
-        // Keep only data for players that still exist
-        const currentPlayerIds = new Set(players.map(p => p.id));
-        const filteredOldData = pageData.filter(d => currentPlayerIds.has(d.playerId));
+      const currentPlayerIds = new Set(players.map(p => p.id));
+      const existingManualEntries = pageData.filter(d => !d.playerId);
+      const syncedPlayersFromData = pageData.filter(d => d.playerId && currentPlayerIds.has(d.playerId));
 
-      if(newPlayersData.length > 0 || filteredOldData.length !== pageData.length) {
-        setData(pageCategory, [...filteredOldData, ...newPlayersData]);
+      const combinedData = [...syncedPlayersFromData, ...existingManualEntries, ...newPlayersFromStore];
+      
+      if (combinedData.length !== pageData.length) {
+         setData(pageCategory, combinedData);
       }
     }
-  }, [playersHydrated, evalHydrated, players, pageData, pageCategory, setData]);
+  }, [playersHydrated, evalHydrated, isClient, players, pageData, pageCategory, setData]);
+  
+  const displayData = useMemo(() => {
+    const data = allData[pageCategory] || [];
+    let combinedList = [...data];
 
+    while(combinedList.length < TOTAL_ROWS) {
+        const manualId = `${pageCategory}-manual-${combinedList.length + 1}-${Date.now()}`;
+        if(!combinedList.some(p => p.id === manualId)){
+           combinedList.push({ 
+                id: manualId, 
+                playerId: '',
+                nom: '', 
+                prenom: '', 
+                test1: '', date1: '', test2: '', date2: '', moyenne: ''
+           });
+        }
+    }
+    return combinedList.slice(0, TOTAL_ROWS);
+  }, [allData, pageCategory]);
 
   const handleTestSelection = (title: string, option: string) => {
     setSelectedTestTitle(title);
@@ -96,10 +113,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   };
 
   const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
-    const updatedData = pageData.map(row => 
+    const updatedData = displayData.map(row => 
       row.id === id ? { ...row, [field]: value } : row
     );
-    setData(pageCategory, updatedData);
+    // Filter out empty rows before saving
+    const nonEmptyData = updatedData.filter(d => d.nom.trim() !== '' || d.prenom.trim() !== '' || d.test1 !== '' || d.test2 !== '');
+    setData(pageCategory, nonEmptyData);
   };
   
   const handleReset = () => {
@@ -109,28 +128,27 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const handleRowDelete = () => {
       if (!rowToDelete) return;
-      const updatedData = pageData.filter(row => row.id !== rowToDelete.id);
+      const updatedData = displayData.filter(row => row.id !== rowToDelete.id);
       setData(pageCategory, updatedData);
       toast({title: "Ligne supprimée", description: `L'entrée pour ${rowToDelete.prenom} ${rowToDelete.nom} a été supprimée.`});
       setRowToDelete(null);
   };
 
   const dataWithCalculatedAverage = useMemo(() => {
-    return pageData.map(row => {
+    return displayData.map(row => {
       const test1 = parseFloat(row.test1 as string);
       const test2 = parseFloat(row.test2 as string);
       let moyenne: string | number = '';
       if (!isNaN(test1) && !isNaN(test2)) {
         moyenne = ((test1 + test2) / 2).toFixed(2);
       }
-      // Return a new object to ensure re-render
       return { ...row, moyenne };
     });
-  }, [pageData]);
+  }, [displayData]);
   
   const rankedData = useMemo(() => {
     return dataWithCalculatedAverage
-      .filter(row => row.moyenne !== '') // Filter out rows without a valid average for ranking
+      .filter(row => row.moyenne !== '' && (row.nom || row.prenom))
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
   }, [dataWithCalculatedAverage]);
 
@@ -245,22 +263,36 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 {dataWithCalculatedAverage.length > 0 ? dataWithCalculatedAverage.map((row, index) => (
                   <TableRow key={row.id}>
                     <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
-                    <TableCell className="font-medium">{row.nom}</TableCell>
-                    <TableCell className="font-medium">{row.prenom}</TableCell>
                     <TableCell>
-                      <Input type="number" placeholder="Résultat" value={row.test1} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} />
+                      <Input 
+                        placeholder="Nom"
+                        value={row.nom} 
+                        onChange={(e) => handleInputChange(row.id, 'nom', e.target.value)} 
+                        className={cn("h-8 bg-transparent", row.playerId && "font-medium")}
+                      />
                     </TableCell>
                     <TableCell>
-                      <Input type="date" value={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} />
+                       <Input 
+                        placeholder="Prénom"
+                        value={row.prenom} 
+                        onChange={(e) => handleInputChange(row.id, 'prenom', e.target.value)} 
+                        className={cn("h-8 bg-transparent", row.playerId && "font-medium")}
+                      />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" placeholder="Résultat" value={row.test2} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} />
+                      <Input type="number" placeholder="Résultat" value={row.test1} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-8" />
+                    </TableCell>
+                    <TableCell>
+                      <Input type="date" value={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-8" />
+                    </TableCell>
+                    <TableCell>
+                      <Input type="number" placeholder="Résultat" value={row.test2} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-8" />
                     </TableCell>
                      <TableCell>
-                      <Input type="date" value={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} />
+                      <Input type="date" value={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-8" />
                     </TableCell>
                     <TableCell>
-                      <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
+                      <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1 h-8" placeholder="-" />
                     </TableCell>
                     <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
@@ -268,7 +300,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                   </TableRow>
                 )) : (
                     <TableRow>
-                        <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">Aucun joueur dans la liste. Ajoutez des joueurs dans le module "Fiche Info".</TableCell>
+                        <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">Aucun joueur dans la liste. Ajoutez des joueurs dans le module "Fiche Info" ou directement ici.</TableCell>
                     </TableRow>
                 )}
               </TableBody>
@@ -296,7 +328,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     {rankedData.map((item, index) => (
                         <TableRow key={item.id} className={index === 0 ? "bg-emerald-500/10" : ""}>
                             <TableCell className="font-bold text-lg text-center">{index + 1}</TableCell>
-                            <TableCell>{item.nom} {item.prenom}</TableCell>
+                            <TableCell>{item.prenom} {item.nom}</TableCell>
                             <TableCell className="font-semibold text-right">{item.moyenne}</TableCell>
                         </TableRow>
                     ))}
@@ -317,5 +349,3 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
-
-    

@@ -3,8 +3,8 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type TestData = {
-  id: string; // Unique ID for the row, e.g., `${playerId}-${timestamp}`
-  playerId: string;
+  id: string; // Unique ID for the row, e.g., `${playerId}-${timestamp}` or manual
+  playerId: string; // From PlayerStore, empty for manual entries
   nom: string;
   prenom: string;
   test1: string | number;
@@ -48,7 +48,7 @@ export const useEvaluationStore = create<EvaluationState>()(
       },
     }),
     {
-      name: 'evaluation-storage-v2', // new version to avoid conflicts
+      name: 'evaluation-storage-v3', // new version for new data structure
       storage: createJSONStorage(() => localStorage),
       onRehydrateStorage: () => (state) => {
         if (state) state.setHydrated();
