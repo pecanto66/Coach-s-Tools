@@ -59,7 +59,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const [selectedTestOption, setSelectedTestOption] = useState(tests[Object.keys(tests)[0] as keyof typeof tests][0]);
   const [isClient, setIsClient] = useState(false);
   const [saisieSortConfig, setSaisieSortConfig] = useState<{ key: SortKeySaisie; order: SortOrder }>({ key: 'index', order: 'asc' });
-  const [recapSortConfig, setRecapSortConfig]_useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
+  const [recapSortConfig, setRecapSortConfig] = useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
 
   useEffect(() => {
@@ -456,15 +456,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table>
                 <colgroup>
-                  <col style={{ width: '40px' }} />
-                  <col style={{ width: '130px' }} />
-                  <col style={{ width: '130px' }} />
-                  <col style={{ width: '100px' }} />
-                  <col style={{ width: '150px' }} />
-                  <col style={{ width: '100px' }} />
-                  <col style={{ width: '150px' }} />
-                  <col style={{ width: '100px' }} />
-                  <col style={{ width: '50px' }} />
+                  <col className="w-[40px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[50px]" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
