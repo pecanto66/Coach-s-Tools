@@ -148,7 +148,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         if (bValue === undefined || bValue === null || bValue === '') return saisieSortConfig.order === 'asc' ? -1 : 1;
         
         if (aValue < bValue) return saisieSortConfig.order === 'asc' ? -1 : 1;
-        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1; // Corrected this line
+        if (aValue > bValue) return saisieSortConfig.order === 'asc' ? 1 : -1; 
         return 0;
       });
     }
@@ -164,7 +164,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     setRecapSortConfig({ key: 'nomPrenom', order: 'asc' });
   };
   
- const handleInputChange = (id: string, field: keyof Omit<TestData, 'id'>, value: string | number) => {
+ const handleInputChange = useCallback((id: string, field: keyof Omit<TestData, 'id'>, value: string | number) => {
     let currentData = getTestData(currentTestKey) || [];
     let updatedRow;
     
@@ -201,7 +201,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     );
     
     setTestData(currentTestKey, finalData);
-  };
+  }, [currentTestKey, getTestData, setTestData, displayData, calculateRowAverage]);
   
   const handleReset = () => {
     setTestData(currentTestKey, []);
@@ -404,33 +404,35 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
               <CardTitle>Sélection du Test</CardTitle>
               <CardDescription>Choisissez une catégorie et un test spécifique à évaluer.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-end gap-2">
-              {Object.entries(tests).map(([title, options]) => (
-                <DropdownMenu key={title}>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="capitalize w-40 justify-between">
-                      <span>{title}</span> <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56">
-                    {options.map(option => (
-                      <DropdownMenuItem key={option} onSelect={() => handleTestSelection(title, option)}>
-                        {option}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2 p-4 border rounded-md bg-muted/50 items-end">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-muted-foreground">Titre</label>
-                <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize w-40" />
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end gap-2">
+                {Object.entries(tests).map(([title, options]) => (
+                  <DropdownMenu key={title}>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="capitalize w-40 justify-between">
+                        <span>{title}</span> <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56">
+                      {options.map(option => (
+                        <DropdownMenuItem key={option} onSelect={() => handleTestSelection(title, option)}>
+                          {option}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ))}
               </div>
-              <div className="space-y-1 flex-grow">
-                <label className="text-sm font-medium text-muted-foreground">Test</label>
-                <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background w-full" />
+              <div className="flex flex-wrap gap-2 p-4 border rounded-md bg-muted/50 items-end">
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-muted-foreground">Titre</label>
+                  <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize w-40" />
+                </div>
+                <div className="space-y-1 flex-grow">
+                  <label className="text-sm font-medium text-muted-foreground">Test</label>
+                  <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background w-full" />
+                </div>
               </div>
             </div>
           </CardContent>
@@ -464,16 +466,16 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto border rounded-md">
-              <Table>
+              <Table className="min-w-max">
                 <colgroup>
                   <col className="w-[40px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[90px]" />
-                  <col className="w-[130px]" />
-                  <col className="w-[90px]" />
-                  <col className="w-[130px]" />
-                  <col className="w-[90px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
                   <col className="w-[60px]" />
                 </colgroup>
                 <TableHeader>
@@ -495,22 +497,22 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test1')}>
                         <div className="flex items-center gap-1">
-                            Note <ArrowUpDown className="h-3 w-3" />
+                            Note 1 <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date1')}>
                         <div className="flex items-center gap-1">
-                            Date <ArrowUpDown className="h-3 w-3" />
+                            Date 1 <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('test2')}>
                          <div className="flex items-center gap-1">
-                            Note <ArrowUpDown className="h-3 w-3" />
+                            Note 2 <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
                          <div className="flex items-center gap-1">
-                            Date <ArrowUpDown className="h-3 w-3" />
+                            Date 2 <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
                     <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('moyenne')}>
@@ -544,16 +546,16 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         />
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test1 as string} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test2 as string} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                        <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
                         <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-9 text-sm" placeholder="-" />
