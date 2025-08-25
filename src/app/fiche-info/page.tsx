@@ -225,9 +225,9 @@ export default function FicheInfoPage() {
   };
 
   const handleResetForm = () => {
+    setSelectedPlayerId(null);
     form.reset(defaultFormValues);
     setPhotoPreview(null);
-    setSelectedPlayerId(null);
     router.push('/fiche-info', { scroll: false });
     toast({
       title: "Formulaire réinitialisé",
@@ -241,7 +241,6 @@ export default function FicheInfoPage() {
     setPhotoPreview(null);
     router.push('/fiche-info', { scroll: false });
   };
-
 
   if (!isClient || !__hydrated) {
     return (
