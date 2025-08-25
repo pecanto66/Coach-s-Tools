@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ChevronDown, RotateCw, Trash2, Loader2 } from "lucide-react"
+import { ChevronDown, RotateCw, Trash2, Loader2, BarChart } from "lucide-react"
 import { usePlayerStore } from '@/store/joueur-store';
 import { useEvaluationStore, TestData, TestCategory } from '@/store/evaluation-store';
 import { useToast } from '@/hooks/use-toast';
@@ -42,17 +42,24 @@ interface TestPageTemplateProps {
 
 const TOTAL_ROWS = 30;
 
+type TestResult = {
+  testName: string;
+  average: number;
+}
+
 export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTemplateProps) {
   const { toast } = useToast();
   const { players, __hydrated: playersHydrated } = usePlayerStore();
   const { 
     data: allData,
     setData,
+    getTestData,
+    setTestData,
     __hydrated: evalHydrated 
   } = useEvaluationStore();
 
-  const [selectedTestTitle, setSelectedTestTitle] = useState('');
-  const [selectedTestOption, setSelectedTestOption] = useState('');
+  const [selectedTestTitle, setSelectedTestTitle] = useState(Object.keys(tests)[0]);
+  const [selectedTestOption, setSelectedTestOption] = useState(tests[Object.keys(tests)[0] as keyof typeof tests][0]);
   const [isClient, setIsClient] = useState(false);
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
 
@@ -60,17 +67,20 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     setIsClient(true);
   }, []);
   
-  const pageData = useMemo(() => {
-    return allData[pageCategory] || [];
-  }, [allData, pageCategory]);
+  const currentTestKey = `${pageCategory}_${selectedTestOption.replace(/\s+/g, '-')}`;
 
-  useEffect(() => {
+  const pageData = useMemo(() => {
+      return getTestData(currentTestKey) || [];
+  }, [getTestData, currentTestKey]);
+
+
+ useEffect(() => {
     if (playersHydrated && evalHydrated && isClient) {
       const existingPlayerIds = new Set(pageData.map(d => d.playerId).filter(Boolean));
       const newPlayersFromStore = players
         .filter(p => !existingPlayerIds.has(p.id))
         .map(p => ({
-          id: `${pageCategory}-${p.id}`,
+          id: `${pageCategory}-${p.id}-${Date.now()}`,
           playerId: p.id,
           nom: p.nom,
           prenom: p.prenom,
@@ -78,19 +88,18 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         }));
 
       const currentPlayerIds = new Set(players.map(p => p.id));
-      const existingManualEntries = pageData.filter(d => !d.playerId);
-      const syncedPlayersFromData = pageData.filter(d => d.playerId && currentPlayerIds.has(d.playerId));
-
-      const combinedData = [...syncedPlayersFromData, ...existingManualEntries, ...newPlayersFromStore];
+      const existingManualEntries = pageData.filter(d => !d.playerId || (d.playerId && currentPlayerIds.has(d.playerId)));
+      
+      const combinedData = [...existingManualEntries, ...newPlayersFromStore];
       
       if (JSON.stringify(combinedData) !== JSON.stringify(pageData)) {
-         setData(pageCategory, combinedData);
+         setTestData(currentTestKey, combinedData);
       }
     }
-  }, [playersHydrated, evalHydrated, isClient, players, pageData, pageCategory, setData]);
-  
+  }, [playersHydrated, evalHydrated, isClient, players, pageData, pageCategory, setTestData, currentTestKey]);
+
   const displayData = useMemo(() => {
-    const data = allData[pageCategory] || [];
+    const data = getTestData(currentTestKey) || [];
     let combinedList = [...data];
 
     while(combinedList.length < TOTAL_ROWS) {
@@ -106,31 +115,31 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         }
     }
     return combinedList.slice(0, TOTAL_ROWS);
-  }, [allData, pageCategory]);
+  }, [getTestData, currentTestKey]);
+
 
   const handleTestSelection = (title: string, option: string) => {
     setSelectedTestTitle(title);
     setSelectedTestOption(option);
   };
 
-  const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
+ const handleInputChange = (id: string, field: keyof TestData, value: string | number) => {
     const updatedData = displayData.map(row => 
       row.id === id ? { ...row, [field]: value } : row
     );
-    // Filter out empty rows before saving, but only on blur or major changes, not every keystroke.
     const nonEmptyData = updatedData.filter(d => d.nom.trim() !== '' || d.prenom.trim() !== '' || d.test1 !== '' || d.test2 !== '');
-    setData(pageCategory, nonEmptyData);
+    setTestData(currentTestKey, nonEmptyData);
   };
   
   const handleReset = () => {
-    setData(pageCategory, []);
-    toast({title: "Réinitialisation", description: "Toutes les données de test pour cette catégorie ont été effacées."});
+    setTestData(currentTestKey, []);
+    toast({title: "Réinitialisation", description: `Les données pour le test "${selectedTestOption}" ont été effacées.`});
   };
   
   const handleRowDelete = () => {
       if (!rowToDelete) return;
       const updatedData = displayData.filter(row => row.id !== rowToDelete.id);
-      setData(pageCategory, updatedData);
+      setTestData(currentTestKey, updatedData);
       toast({title: "Ligne supprimée", description: `L'entrée pour ${rowToDelete.prenom} ${rowToDelete.nom} a été supprimée.`});
       setRowToDelete(null);
   };
@@ -152,6 +161,34 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       .filter(row => row.moyenne !== '' && (row.nom.trim() || row.prenom.trim()))
       .sort((a, b) => parseFloat(b.moyenne as string) - parseFloat(a.moyenne as string));
   }, [dataWithCalculatedAverage]);
+
+  const summaryData = useMemo(() => {
+    const categories = Object.keys(tests) as (keyof typeof tests)[];
+    const summary: { [key in keyof typeof tests]?: TestResult[] } = {};
+    
+    categories.forEach(category => {
+      summary[category] = tests[category].map(testName => {
+        const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
+        const testData = getTestData(testKey) || [];
+        const averages = testData
+          .map(row => {
+            const t1 = parseFloat(row.test1 as string);
+            const t2 = parseFloat(row.test2 as string);
+            if (!isNaN(t1) && !isNaN(t2)) {
+              return (t1 + t2) / 2;
+            }
+            return null;
+          })
+          .filter((avg): avg is number => avg !== null);
+
+        const totalAverage = averages.length > 0 ? averages.reduce((a, b) => a + b, 0) / averages.length : 0;
+        
+        return { testName, average: totalAverage };
+      });
+    });
+    
+    return summary;
+  }, [getTestData, pageCategory, tests]);
 
   if (!isClient || !playersHydrated || !evalHydrated) {
     return (
@@ -207,11 +244,11 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           </div>
           <div className="flex flex-wrap gap-4 p-4 border rounded-md bg-muted/50">
             <div className="flex-1 min-w-[200px] space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Catégorie</label>
-              <Input readOnly value={selectedTestTitle} placeholder="Catégorie du test..." className="bg-background" />
+              <label className="text-sm font-medium text-muted-foreground">Titre</label>
+              <Input readOnly value={selectedTestTitle} placeholder="Catégorie du test..." className="bg-background capitalize" />
             </div>
             <div className="flex-1 min-w-[300px] space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Test Spécifique</label>
+              <label className="text-sm font-medium text-muted-foreground">Test</label>
               <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
             </div>
           </div>
@@ -223,7 +260,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="flex justify-between items-center">
                 <div>
                     <CardTitle>Saisie des Résultats</CardTitle>
-                    <CardDescription>Entrez les performances de chaque joueur pour les deux sessions de test.</CardDescription>
+                    <CardDescription>Entrez les performances de chaque joueur pour le test : <span className='font-semibold'>{selectedTestOption}</span></CardDescription>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -231,9 +268,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                        <AlertDialogTitle>Réinitialiser le tableau ?</AlertDialogTitle>
+                        <AlertDialogTitle>Réinitialiser ce tableau ?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Cette action effacera toutes les données de test pour la catégorie "{pageTitle}". Cette action est irréversible.
+                            Cette action effacera toutes les données de test pour "{selectedTestOption}". Cette action est irréversible.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -267,32 +304,30 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     <TableCell className="p-1">
                       <Input 
                         placeholder="Nom"
-                        value={row.nom} 
+                        defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        onChange={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("bg-transparent border-0 focus-visible:ring-1 focus-visible:ring-inset", row.playerId && "font-medium")}
+                        className={cn("h-auto bg-background/50", row.playerId && "font-medium")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
                        <Input 
                         placeholder="Prénom"
-                        value={row.prenom} 
+                        defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        onChange={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("bg-transparent border-0 focus-visible:ring-1 focus-visible:ring-inset", row.playerId && "font-medium")}
+                        className={cn("h-auto bg-background/50", row.playerId && "font-medium")}
                       />
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" value={row.test1} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} />
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test1} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-auto bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="date" value={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} />
+                      <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-auto bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-1">
-                      <Input type="number" placeholder="Résultat" value={row.test2} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} />
+                      <Input type="number" placeholder="Résultat" defaultValue={row.test2} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-auto bg-background/50"/>
                     </TableCell>
                      <TableCell className="p-1">
-                      <Input type="date" value={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} />
+                      <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-auto bg-background/50"/>
                     </TableCell>
                     <TableCell className="p-2">
                       <Input readOnly value={row.moyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
@@ -314,8 +349,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       
       <Card>
           <CardHeader>
-              <CardTitle>Classement des Moyennes</CardTitle>
-              <CardDescription>Classement basé sur la moyenne des deux tests saisis pour le test sélectionné.</CardDescription>
+              <CardTitle>Classement du Test : {selectedTestOption}</CardTitle>
+              <CardDescription>Classement basé sur la moyenne des deux sessions pour le test sélectionné.</CardDescription>
           </CardHeader>
           <CardContent>
              <div className="border rounded-md">
@@ -347,6 +382,53 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
            <CardFooter>
                 <p className="text-sm text-muted-foreground">Total de {rankedData.length} joueurs classés.</p>
            </CardFooter>
+      </Card>
+
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><BarChart />Récapitulatif des Moyennes</CardTitle>
+          <CardDescription>
+            Vue d'ensemble des moyennes pour chaque test de la catégorie {pageTitle}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {Object.entries(summaryData).map(([category, testResults]) => {
+            if (!testResults || testResults.length === 0) return null;
+            const categoryAverages = testResults.map(r => r.average).filter(avg => avg > 0);
+            const categoryTotalAverage = categoryAverages.length > 0 ? categoryAverages.reduce((a, b) => a + b, 0) / categoryAverages.length : 0;
+            return (
+              <div key={category}>
+                <h3 className="text-lg font-semibold capitalize mb-2">{category}</h3>
+                <div className="border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Test</TableHead>
+                        <TableHead className="text-right w-[150px]">Moyenne Générale</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {testResults.map(result => (
+                        <TableRow key={result.testName}>
+                          <TableCell className="font-medium">{result.testName}</TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {result.average > 0 ? result.average.toFixed(2) : "-"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className="bg-muted/50 hover:bg-muted/50">
+                        <TableCell className="font-bold">Moyenne de la Catégorie</TableCell>
+                        <TableCell className="text-right font-bold text-primary">
+                          {categoryTotalAverage > 0 ? categoryTotalAverage.toFixed(2) : "-"}
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )
+          })}
+        </CardContent>
       </Card>
     </div>
     </>

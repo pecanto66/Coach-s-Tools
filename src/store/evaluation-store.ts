@@ -16,39 +16,39 @@ export type TestData = {
 
 export type TestCategory = 'formationBase' | 'preFormation' | 'formation' | 'performance';
 
+// The key will be a unique identifier for a specific test, e.g., "formationBase_Vitesse-10m"
 type EvaluationStateData = {
-  [key in TestCategory]?: TestData[];
+  [testKey: string]: TestData[];
 };
 
 type EvaluationState = {
   data: EvaluationStateData;
   __hydrated: boolean;
   setHydrated: () => void;
-  setData: (category: TestCategory, data: TestData[]) => void;
+  getTestData: (testKey: string) => TestData[] | undefined;
+  setTestData: (testKey: string, data: TestData[]) => void;
 };
 
 export const useEvaluationStore = create<EvaluationState>()(
   persist(
-    (set) => ({
-      data: {
-        formationBase: [],
-        preFormation: [],
-        formation: [],
-        performance: [],
-      },
+    (set, get) => ({
+      data: {},
       __hydrated: false,
       setHydrated: () => set({ __hydrated: true }),
-      setData: (category, data) => {
+      getTestData: (testKey) => {
+        return get().data[testKey];
+      },
+      setTestData: (testKey, data) => {
         set((state) => ({
           data: {
             ...state.data,
-            [category]: data,
+            [testKey]: data,
           },
         }));
       },
     }),
     {
-      name: 'evaluation-storage-v3', // new version for new data structure
+      name: 'evaluation-storage-v4', // new version for new data structure
       storage: createJSONStorage(() => localStorage),
       onRehydrateStorage: () => (state) => {
         if (state) state.setHydrated();
