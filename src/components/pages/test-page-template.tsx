@@ -62,6 +62,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   
   const currentTestKey = useMemo(() => `${pageCategory}_${selectedTestOption.replace(/\s+/g, '-')}`, [pageCategory, selectedTestOption]);
 
+  const testData = useMemo(() => getTestData(currentTestKey) || [], [getTestData, currentTestKey]);
+
   // Sync player list from playerStore into the current test data
   useEffect(() => {
     if (playersHydrated && evalHydrated && isClient) {
@@ -86,12 +88,17 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
   const displayData = useMemo(() => {
     const data = getTestData(currentTestKey) || [];
-    let combinedList = [...data];
+    let combinedList: TestData[] = [];
 
-    // Ensure players from store are present if they were somehow removed
-    const presentPlayerIds = new Set(combinedList.map(d => d.playerId));
+    const dataMap = new Map<string, TestData>();
+    data.forEach(d => dataMap.set(d.playerId || d.id, d));
+
     players.forEach(p => {
-        if (!presentPlayerIds.has(p.id)) {
+        if (dataMap.has(p.id)) {
+            const existingData = dataMap.get(p.id)!;
+            combinedList.push({ ...existingData, nom: p.nom, prenom: p.prenom });
+            dataMap.delete(p.id);
+        } else {
             combinedList.push({ 
                 id: `${pageCategory}-${p.id}-${Date.now()}`,
                 playerId: p.id,
@@ -101,6 +108,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             });
         }
     });
+
+    // Add remaining manual entries from data that weren't matched with a player
+    dataMap.forEach(d => combinedList.push(d));
 
     while(combinedList.length < TOTAL_ROWS) {
         const manualId = `${pageCategory}-manual-${combinedList.length + 1}-${Date.now()}`;
@@ -329,9 +339,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {displayData.map((row, index) => {
-                  const calculatedMoyenne = calculateRowAverage(row);
-                  return (
+                {displayData.map((row, index) => (
                   <TableRow key={row.id}>
                     <TableCell className="text-center text-muted-foreground p-2">{index + 1}</TableCell>
                     <TableCell className="p-1">
@@ -339,7 +347,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Nom"
                         defaultValue={row.nom} 
                         onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                        className={cn("h-10", row.playerId ? "font-medium text-foreground border-transparent" : "bg-background/50")}
+                        className={cn("h-10 border-transparent bg-transparent", !row.playerId && "bg-background/50 border-input")}
+                        readOnly={!!row.playerId}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -347,7 +356,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         placeholder="Prénom"
                         defaultValue={row.prenom} 
                         onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                        className={cn("h-10", row.playerId ? "font-medium text-foreground border-transparent" : "bg-background/50")}
+                        className={cn("h-10 border-transparent bg-transparent", !row.playerId && "bg-background/50 border-input")}
+                        readOnly={!!row.playerId}
                       />
                     </TableCell>
                     <TableCell className="p-1">
@@ -362,14 +372,14 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                      <TableCell className="p-1">
                       <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-10 bg-background/50"/>
                     </TableCell>
-                    <TableCell className="p-2">
-                      <Input readOnly value={calculatedMoyenne} className="font-bold border-none bg-transparent shadow-none pl-1" placeholder="-" />
+                    <TableCell className="p-1">
+                      <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none pl-1" placeholder="-" />
                     </TableCell>
                     <TableCell className="text-right p-1">
                         <Button variant="ghost" size="icon" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                     </TableCell>
                   </TableRow>
-                )})}
+                ))}
               </TableBody>
             </Table>
           </div>
@@ -485,5 +495,3 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
-
-    
