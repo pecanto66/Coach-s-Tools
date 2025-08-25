@@ -241,6 +241,7 @@ export default function FicheInfoPage() {
     setSelectedPlayerId(null);
     form.reset(defaultFormValues);
     setPhotoPreview(null);
+    setSearchTerm('');
     router.push('/fiche-info', { scroll: false });
   };
 
@@ -312,7 +313,7 @@ export default function FicheInfoPage() {
                     </Select>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button onClick={() => resetForm()}><UserPlus className="mr-2 h-4 w-4" />Nouveau Joueur</Button>
+                    <Button onClick={resetForm}><UserPlus className="mr-2 h-4 w-4" />Nouveau Joueur</Button>
                     <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" /> Exporter</Button>
                     <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
                     <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
