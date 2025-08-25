@@ -418,9 +418,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 <label className="text-sm font-medium text-muted-foreground">Titre</label>
                 <Input readOnly value={selectedTestTitle} placeholder="Catégorie..." className="bg-background capitalize w-40" />
               </div>
-              <div className="space-y-1 flex-grow min-w-[224px]">
+              <div className="space-y-1 flex-grow">
                 <label className="text-sm font-medium text-muted-foreground">Test</label>
-                <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background" />
+                <Input readOnly value={selectedTestOption} placeholder="Test sélectionné..." className="bg-background w-full" />
               </div>
             </div>
           </CardContent>
@@ -456,15 +456,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table>
                 <colgroup>
-                  <col className="w-[40px]" />
-                  <col className="w-[130px]" />
-                  <col className="w-[130px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
                   <col className="w-[50px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[60px]" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
