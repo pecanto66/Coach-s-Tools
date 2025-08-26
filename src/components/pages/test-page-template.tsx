@@ -70,9 +70,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const calculateRowAverage = useCallback((row: TestData): string => {
       const test1 = parseFloat(row.test1 as string);
       const test2 = parseFloat(row.test2 as string);
-      if (!isNaN(test1) && !isNaN(test2)) return ((test1 + test2) / 2).toFixed(2);
-      if (!isNaN(test1)) return test1.toFixed(2);
-      if (!isNaN(test2)) return test2.toFixed(2);
+      const isTest1Valid = !isNaN(test1);
+      const isTest2Valid = !isNaN(test2);
+
+      if (isTest1Valid && isTest2Valid) return ((test1 + test2) / 2).toFixed(2);
+      if (isTest1Valid) return test1.toFixed(2);
+      if (isTest2Valid) return test2.toFixed(2);
       return '';
   }, []);
 
@@ -168,7 +171,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     let currentData = getTestData(currentTestKey) || [];
     let updatedRow;
     
-    // Find if the row exists in displayData first to get a complete object if it's a new entry
     const displayRow = displayData.find(row => row.id === id);
     if (!displayRow) return;
 
@@ -176,14 +178,11 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     if (existingDataIndex !== -1) {
         updatedRow = { ...currentData[existingDataIndex], [field]: value };
     } else {
-        // This is a new entry (likely from player store), use the structure from displayData
         updatedRow = { ...displayRow, [field]: value };
     }
     
-    // Always recalculate the average
     updatedRow.moyenne = calculateRowAverage(updatedRow);
 
-    // Update or add the row to our data
     let finalData;
     if (existingDataIndex !== -1) {
         finalData = currentData.map(d => d.id === id ? updatedRow : d);
@@ -191,7 +190,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
         finalData = [...currentData, updatedRow];
     }
     
-    // Filter out rows that are completely empty AND not linked to a player
     finalData = finalData.filter(d => 
         d.playerId ||
         (d.nom && d.nom.trim() !== '') || 
@@ -211,7 +209,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const handleRowDelete = () => {
       if (!rowToDelete) return;
       const updatedData = displayData.filter(row => row.id !== rowToDelete.id);
-      // Filter out empty rows before saving
       const nonEmptyData = updatedData.filter(d => 
           (d.nom && d.nom.trim() !== '') || (d.prenom && d.prenom.trim() !== '') || 
           d.test1 !== '' || d.test2 !== '' || d.date1 !== '' || d.date2 !== '' || !!d.playerId
@@ -281,7 +278,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     const allPlayersFromStore = players;
     const allManualPlayers = new Map<string, { id: string; nom: string; prenom: string }>();
 
-    // Gather all unique manual players from all tests in this category
     Object.values(tests).flat().forEach(testName => {
         const testKey = `${pageCategory}_${testName.replace(/\s+/g, '-')}`;
         const dataForTest = getTestData(testKey) || [];
@@ -709,5 +705,3 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
-
-    
