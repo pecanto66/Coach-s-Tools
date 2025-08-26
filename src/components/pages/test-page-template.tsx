@@ -521,15 +521,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table>
                 <colgroup>
-                  <col style={{width: '40px'}} />
-                  <col style={{width: '120px'}} />
-                  <col style={{width: '120px'}} />
-                  <col style={{width: '80px'}} />
-                  <col style={{width: '120px'}} />
-                  <col style={{width: '80px'}} />
-                  <col style={{width: '120px'}} />
-                  <col style={{width: '80px'}} />
+                  <col style={{width: '30px'}} />
+                  <col style={{width: '100px'}} />
+                  <col style={{width: '100px'}} />
                   <col style={{width: '60px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '60px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '70px'}} />
+                  <col style={{width: '50px'}} />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
