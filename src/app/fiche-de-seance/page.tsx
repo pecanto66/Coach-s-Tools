@@ -182,7 +182,7 @@ export default function FicheDeSeancePage() {
                         <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
                         <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
                         <TableCell>
-                           <Input type="number" placeholder="Dosage..." className="w-full" value={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
+                           <Textarea placeholder="Dosage..." className="w-full" value={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
                         </TableCell>
                         <TableCell className="p-2 align-top" style={{width: '300px'}}>
                            <div className="w-full h-[300px] border rounded-md flex items-center justify-center bg-muted/30 p-2 relative">
