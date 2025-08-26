@@ -521,15 +521,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table className="min-w-max">
                 <colgroup>
-                  <col className="w-[40px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[100px]" />
+                  <col className="w-[30px]" />
                   <col className="w-[80px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[80px]" />
-                  <col className="w-[120px]" />
                   <col className="w-[80px]" />
                   <col className="w-[60px]" />
+                  <col className="w-[110px]" />
+                  <col className="w-[60px]" />
+                  <col className="w-[110px]" />
+                  <col className="w-[70px]" />
+                  <col className="w-[50px]" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
