@@ -329,8 +329,10 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                     return recapSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
                 }
             } else if (recapSortConfig.key === 'moyenneGlobale') {
-                aValue = a.averages.size > 0 ? (Array.from(a.averages.values()).reduce((sum, current) => sum + current, 0) / a.averages.size) : -Infinity;
-                bValue = b.averages.size > 0 ? (Array.from(b.averages.values()).reduce((sum, current) => sum + current, 0) / b.averages.size) : -Infinity;
+                const aAverages = Array.from(a.averages.values());
+                const bAverages = Array.from(b.averages.values());
+                aValue = aAverages.length > 0 ? (aAverages.reduce((sum, current) => sum + current, 0) / aAverages.length) : -Infinity;
+                bValue = bAverages.length > 0 ? (bAverages.reduce((sum, current) => sum + current, 0) / bAverages.length) : -Infinity;
                  return recapSortConfig.order === 'asc' ? aValue - bValue : bValue - aValue;
             } else {
                 // Sorting by specific test average
@@ -464,15 +466,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table className="min-w-max">
                 <colgroup>
-                  <col className="w-[5%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[10%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[10%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[10%]" />
-                  <col className="w-[5%]" />
+                  <col className="w-[50px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[80px]" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
