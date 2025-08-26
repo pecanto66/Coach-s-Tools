@@ -142,14 +142,10 @@ export default function FicheDeSeancePage() {
                             </div>
                           )}
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." className="h-28 w-full" /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." className="h-28 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." className="h-48 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." className="h-48 w-full" /></TableCell>
                         <TableCell>
-                           <div className="flex items-center gap-2">
-                                <Input type="text" placeholder="de..." className="w-16"/>
-                                <span>à</span>
-                                <Input type="text" placeholder="..." className="w-16"/>
-                           </div>
+                           <Input type="number" placeholder="Dosage..." className="w-full" />
                         </TableCell>
                         <TableCell>
                           <Button variant="outline" size="sm" className="w-full h-full min-h-[100px] flex-col">
@@ -157,7 +153,7 @@ export default function FicheDeSeancePage() {
                             Ajouter Schéma
                           </Button>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." className="h-28 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." className="h-48 w-full" /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
