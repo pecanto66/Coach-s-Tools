@@ -326,7 +326,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                 aValue = `${a.prenom || ''} ${a.nom || ''}`.trim();
                 bValue = `${b.prenom || ''} ${b.nom || ''}`.trim();
                  if (typeof aValue === 'string' && typeof bValue === 'string') {
-                    return recapSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+                    return recapSortConfig.order === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(bValue);
                 }
             } else if (recapSortConfig.key === 'moyenneGlobale') {
                 const aAverages = Array.from(a.averages.values());
