@@ -25,7 +25,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 
@@ -92,7 +91,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
       const rowData = dataMap.get(p.id);
       dataMap.delete(p.id); // Remove from map to avoid duplicates
        const updatedRow = {
-          id: rowData?.id || `${pageCategory}-${p.id}-${currentTestKey}`, // Ensure unique ID per test
+          id: rowData?.id || `${pageCategory}-${p.id}-${currentTestKey}-${Date.now()}`,
           playerId: p.id,
           nom: p.nom, 
           prenom: p.prenom, 
@@ -363,7 +362,9 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     
     const finalAverages = new Map<string, number>();
     averages.forEach((value, key) => {
-        finalAverages.set(key, value.total / value.count);
+        if (value.count > 0) {
+            finalAverages.set(key, value.total / value.count);
+        }
     });
     return finalAverages;
   }, [summaryData]);
@@ -508,7 +509,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                             Note 2 <ArrowUpDown className="h-3 w-3" />
                         </div>
                     </TableHead>
-                    <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
+                       <TableHead className="p-2 cursor-pointer" onClick={() => requestSaisieSort('date2')}>
                          <div className="flex items-center gap-1">
                             Date 2 <ArrowUpDown className="h-3 w-3" />
                         </div>
