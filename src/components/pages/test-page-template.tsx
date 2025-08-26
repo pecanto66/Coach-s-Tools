@@ -116,11 +116,6 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
        }
     });
     
-    while(combinedList.length < 30 && players.length > combinedList.length){
-        // This loop seems complex, let's simplify logic or ensure it works as intended
-        // Main logic is now handleAddRow and player list mapping
-    }
-
     // Apply sorting for Saisie table
     if (saisieSortConfig.order !== null) {
       const originalIndices = new Map(combinedList.map((item, index) => [item.id, index]));
@@ -176,16 +171,17 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   };
   
  const handleInputChange = useCallback((id: string, field: keyof Omit<TestData, 'id'>, value: string | number) => {
-    let currentData = getTestData(currentTestKey) || [];
-    let updatedRow;
+    const currentData = getTestData(currentTestKey) || [];
+    const deepClonedData = JSON.parse(JSON.stringify(currentData));
     
-    const displayRow = displayData.find(row => row.id === id);
-    if (!displayRow) return;
+    let updatedRow;
+    const existingDataIndex = deepClonedData.findIndex((row: TestData) => row.id === id);
 
-    const existingDataIndex = currentData.findIndex(row => row.id === id);
     if (existingDataIndex !== -1) {
-        updatedRow = { ...currentData[existingDataIndex], [field]: value };
+        updatedRow = { ...deepClonedData[existingDataIndex], [field]: value };
     } else {
+        const displayRow = displayData.find(row => row.id === id);
+        if (!displayRow) return;
         updatedRow = { ...displayRow, [field]: value };
     }
     
@@ -193,12 +189,12 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
     let finalData;
     if (existingDataIndex !== -1) {
-        finalData = currentData.map(d => d.id === id ? updatedRow : d);
+        finalData = deepClonedData.map((d: TestData) => d.id === id ? updatedRow : d);
     } else {
-        finalData = [...currentData, updatedRow];
+        finalData = [...deepClonedData, updatedRow];
     }
     
-    finalData = finalData.filter(d => 
+    finalData = finalData.filter((d: TestData) => 
         d.playerId ||
         (d.nom && d.nom.trim() !== '') || 
         (d.prenom && d.prenom.trim() !== '') || 
@@ -227,8 +223,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   };
   
   const handleAddRow = () => {
-      const totalRows = displayData.length;
-      if (totalRows >= 30) {
+      if (displayData.length >= 30) {
           toast({
               variant: "destructive",
               title: "Limite atteinte",
