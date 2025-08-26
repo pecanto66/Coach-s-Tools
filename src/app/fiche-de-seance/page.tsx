@@ -142,8 +142,8 @@ export default function FicheDeSeancePage() {
                             </div>
                           )}
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." className="h-48 w-full" style={{height: '300px'}} /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." className="h-48 w-full" style={{height: '300px'}} /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} /></TableCell>
                         <TableCell>
                            <Input type="number" placeholder="Dosage..." className="w-full" />
                         </TableCell>
@@ -153,7 +153,7 @@ export default function FicheDeSeancePage() {
                             Ajouter Schéma
                           </Button>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." className="h-48 w-full" style={{height: '300px'}} /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
