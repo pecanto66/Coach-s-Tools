@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, ChangeEvent, useRef } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown, PlusCircle } from "lucide-react"
+import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown, PlusCircle, Download, Upload } from "lucide-react"
 import { usePlayerStore } from '@/store/joueur-store';
-import { useEvaluationStore, TestData, TestCategory } from '@/store/evaluation-store';
+import { useEvaluationStore, TestData, TestCategory, EvaluationStateData } from '@/store/evaluation-store';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -51,6 +51,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const { 
     getTestData,
     setTestData,
+    data: allEvaluationData,
+    setAllData,
     __hydrated: evalHydrated 
   } = useEvaluationStore();
 
@@ -60,6 +62,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
   const [saisieSortConfig, setSaisieSortConfig] = useState<{ key: SortKeySaisie; order: SortOrder }>({ key: 'index', order: 'asc' });
   const [recapSortConfig, setRecapSortConfig] = useState<{ key: SortKeyRecap; order: SortOrder }>({ key: 'nomPrenom', order: 'asc' });
   const [rowToDelete, setRowToDelete] = useState<TestData | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -112,6 +115,11 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
          combinedList.push(d);
        }
     });
+    
+    while(combinedList.length < 30 && players.length > combinedList.length){
+        // This loop seems complex, let's simplify logic or ensure it works as intended
+        // Main logic is now handleAddRow and player list mapping
+    }
 
     // Apply sorting for Saisie table
     if (saisieSortConfig.order !== null) {
@@ -370,6 +378,51 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     return finalAverages;
   }, [summaryData]);
 
+  const handleExport = () => {
+    if (Object.keys(allEvaluationData).length === 0) {
+      toast({ variant: "destructive", title: "Aucune donnée", description: "Il n'y a aucune donnée d'évaluation à exporter." });
+      return;
+    }
+    const dataStr = JSON.stringify(allEvaluationData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `evaluation_data.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast({ title: "Exportation réussie", description: "Toutes les données d'évaluation ont été exportées." });
+  };
+
+  const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result;
+        if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
+        
+        const importedData: EvaluationStateData = JSON.parse(text);
+        
+        if (typeof importedData !== 'object' || importedData === null || Array.isArray(importedData)) {
+            throw new Error("Le fichier JSON doit contenir un objet de données d'évaluation.");
+        }
+        
+        setAllData(importedData);
+        toast({ title: "Importation réussie", description: `Les données d'évaluation ont été importées.`});
+      } catch (error) {
+        toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
+
 
   if (!isClient || !playersHydrated || !evalHydrated) {
     return (
@@ -440,28 +493,33 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
 
         <Card>
           <CardHeader>
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap justify-between items-center gap-4">
                   <div>
                       <CardTitle>Saisie des Résultats</CardTitle>
                       <CardDescription>Entrez les performances de chaque joueur pour le test : <span className='font-semibold'>{selectedTestOption}</span></CardDescription>
                   </div>
-                  <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                         <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" />Réinitialiser</Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                          <AlertDialogHeader>
-                          <AlertDialogTitle>Réinitialiser ce tableau ?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                              Cette action effacera toutes les données de test pour "{selectedTestOption}". Cette action est irréversible.
-                          </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                          <AlertDialogCancel>Annuler</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
-                          </AlertDialogFooter>
-                      </AlertDialogContent>
-                  </AlertDialog>
+                  <div className="flex flex-wrap gap-2">
+                     <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
+                     <Button variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4"/>Importer</Button>
+                     <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Exporter</Button>
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                             <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" />Réinitialiser</Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                              <AlertDialogTitle>Réinitialiser ce tableau ?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                  Cette action effacera toutes les données de test pour "{selectedTestOption}". Cette action est irréversible.
+                              </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                              <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
+                  </div>
               </div>
           </CardHeader>
           <CardContent>

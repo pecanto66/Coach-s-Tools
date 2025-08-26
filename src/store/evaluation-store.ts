@@ -17,7 +17,7 @@ export type TestData = {
 export type TestCategory = 'formationBase' | 'preFormation' | 'formation' | 'performance';
 
 // The key will be a unique identifier for a specific test, e.g., "formationBase_Vitesse-10m"
-type EvaluationStateData = {
+export type EvaluationStateData = {
   [testKey: string]: TestData[];
 };
 
@@ -27,6 +27,7 @@ type EvaluationState = {
   setHydrated: () => void;
   getTestData: (testKey: string) => TestData[] | undefined;
   setTestData: (testKey: string, data: TestData[]) => void;
+  setAllData: (data: EvaluationStateData) => void;
 };
 
 export const useEvaluationStore = create<EvaluationState>()(
@@ -46,6 +47,7 @@ export const useEvaluationStore = create<EvaluationState>()(
           },
         }));
       },
+      setAllData: (data) => set({ data }),
     }),
     {
       name: 'evaluation-storage-v4', // new version for new data structure
