@@ -1,15 +1,16 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useRef, ChangeEvent } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Upload, Printer, RotateCw, Trash2, PlusCircle, ImagePlus, Edit } from "lucide-react";
+import { Download, Upload, Printer, RotateCw, Trash2, PlusCircle, ImagePlus, Edit, ImageOff } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import React from 'react';
+import Image from 'next/image';
 
 type SeancePart = {
   id: number;
@@ -30,6 +31,35 @@ export default function FicheDeSeancePage() {
     { id: 2, type: 'PARTIE PRINCIPALE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
     { id: 3, type: 'PARTIE FINALE', objectifs: '', contenu: '', dosage: '', observations: '' },
   ]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeSchemaUpload, setActiveSchemaUpload] = useState<number | null>(null);
+
+
+  const handlePartChange = (id: number, field: keyof Omit<SeancePart, 'id' | 'type'>, value: string) => {
+    setSeanceParts(seanceParts.map(p => p.id === id ? { ...p, [field]: value } : p));
+  };
+  
+  const handleSchemaChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0 || activeSchemaUpload === null) return;
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      handlePartChange(activeSchemaUpload, 'schema', reader.result as string);
+      setActiveSchemaUpload(null);
+    };
+    reader.readAsDataURL(file);
+    if(fileInputRef.current) fileInputRef.current.value = '';
+  };
+  
+  const triggerSchemaUpload = (partId: number) => {
+    setActiveSchemaUpload(partId);
+    fileInputRef.current?.click();
+  };
+
+  const removeSchema = (partId: number) => {
+    handlePartChange(partId, 'schema', '');
+  };
+
 
   const handleAddPart = (type: SeancePart['type']) => {
     const newPart: SeancePart = {
@@ -76,6 +106,13 @@ export default function FicheDeSeancePage() {
 
   return (
     <div className="flex flex-col gap-8">
+       <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleSchemaChange}
+        className="hidden"
+        accept="image/*"
+      />
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Fiche de Séance</h1>
         <p className="text-muted-foreground">Planifiez vos unités d'entraînement de football.</p>
@@ -131,7 +168,7 @@ export default function FicheDeSeancePage() {
                            {part.type === 'PARTIE PRINCIPALE' && (
                             <div className="flex items-center gap-2">
                                 <Label htmlFor={`exercise-${part.id}`}>Exercice</Label>
-                                <Select defaultValue={part.exercise}>
+                                <Select defaultValue={part.exercise} onValueChange={(v) => handlePartChange(part.id, 'exercise', v)}>
                                   <SelectTrigger id={`exercise-${part.id}`} className="w-[80px]">
                                     <SelectValue/>
                                   </SelectTrigger>
@@ -142,18 +179,34 @@ export default function FicheDeSeancePage() {
                             </div>
                           )}
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
                         <TableCell>
-                           <Input type="number" placeholder="Dosage..." className="w-full" />
+                           <Input type="number" placeholder="Dosage..." className="w-full" value={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
                         </TableCell>
-                        <TableCell>
-                          <Button variant="outline" size="sm" className="w-full h-full min-h-[100px] flex-col">
-                            <ImagePlus className="h-6 w-6 mb-2" />
-                            Ajouter Schéma
-                          </Button>
+                        <TableCell className="p-2 align-top" style={{width: '300px'}}>
+                           <div className="w-full h-[300px] border rounded-md flex items-center justify-center bg-muted/30 p-2 relative">
+                                {part.schema ? (
+                                    <>
+                                        <Image src={part.schema} alt="Schéma" layout="fill" objectFit="contain" />
+                                        <div className="absolute top-1 right-1 flex gap-1 no-print">
+                                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => triggerSchemaUpload(part.id)}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                            <Button variant="destructive" size="icon" className="h-7 w-7" onClick={() => removeSchema(part.id)}>
+                                                <ImageOff className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <Button variant="outline" size="sm" className="flex-col h-24" onClick={() => triggerSchemaUpload(part.id)}>
+                                        <ImagePlus className="h-6 w-6 mb-2" />
+                                        Ajouter Schéma
+                                    </Button>
+                                )}
+                           </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} value={part.observations} onChange={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
