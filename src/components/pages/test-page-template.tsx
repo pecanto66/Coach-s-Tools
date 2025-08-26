@@ -519,17 +519,17 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto border rounded-md">
-              <Table className="min-w-max">
+              <Table>
                 <colgroup>
-                  <col className="w-[30px]" />
-                  <col className="w-[80px]" />
-                  <col className="w-[80px]" />
-                  <col className="w-[60px]" />
-                  <col className="w-[110px]" />
-                  <col className="w-[60px]" />
-                  <col className="w-[110px]" />
-                  <col className="w-[70px]" />
-                  <col className="w-[50px]" />
+                  <col style={{width: '40px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '80px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '80px'}} />
+                  <col style={{width: '120px'}} />
+                  <col style={{width: '80px'}} />
+                  <col style={{width: '60px'}} />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -585,7 +585,7 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Nom"
                           defaultValue={row.nom} 
                           onBlur={(e) => handleInputChange(row.id, 'nom', e.target.value)}
-                          className={cn("h-9 text-sm", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
+                          className={cn("h-8 text-sm px-2", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
@@ -594,24 +594,24 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                           placeholder="Prénom"
                           defaultValue={row.prenom} 
                           onBlur={(e) => handleInputChange(row.id, 'prenom', e.target.value)}
-                          className={cn("h-9 text-sm", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
+                          className={cn("h-8 text-sm px-2", row.playerId ? "bg-transparent border-transparent shadow-none" : "bg-background/80")}
                           readOnly={!!row.playerId}
                         />
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test1 as string} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test1 as string} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-8 bg-background/80 text-sm px-2"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-8 bg-background/80 text-sm px-2"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test2 as string} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test2 as string} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-8 bg-background/80 text-sm px-2"/>
                       </TableCell>
                        <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-8 bg-background/80 text-sm px-2"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-9 text-sm" placeholder="-" />
+                        <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-8 text-sm px-2" placeholder="-" />
                       </TableCell>
                       <TableCell className="text-right p-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setRowToDelete(row)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
