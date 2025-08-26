@@ -1,42 +1,52 @@
 
 'use client';
-import { useState, useRef, ChangeEvent } from 'react';
+import { useState, useRef, ChangeEvent, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Download, Upload, Printer, RotateCw, Trash2, PlusCircle, ImagePlus, Edit, ImageOff } from "lucide-react";
+import { Download, Upload, Printer, RotateCw, Trash2, PlusCircle, ImagePlus, Edit, ImageOff, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import React from 'react';
 import Image from 'next/image';
-
-type SeancePart = {
-  id: number;
-  type: 'PARTIE PREPARATOIRE' | 'PARTIE PRINCIPALE' | 'PARTIE FINALE';
-  exercise?: string;
-  objectifs: string;
-  contenu: string;
-  dosage: string;
-  schema?: string;
-  observations: string;
-};
+import { useSeanceStore, SeancePart } from '@/store/seance-store';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const exerciseNumbers = Array.from({ length: 10 }, (_, i) => (i + 1).toString());
 
 export default function FicheDeSeancePage() {
-  const [seanceParts, setSeanceParts] = useState<SeancePart[]>([
-    { id: 1, type: 'PARTIE PREPARATOIRE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
-    { id: 2, type: 'PARTIE PRINCIPALE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
-    { id: 3, type: 'PARTIE FINALE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
-  ]);
+  const { toast } = useToast();
+  const { 
+    seanceParts, 
+    updatePart, 
+    addPart, 
+    removePart,
+    setSeanceParts,
+    __hydrated 
+  } = useSeanceStore();
+  const [isClient, setIsClient] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeSchemaUpload, setActiveSchemaUpload] = useState<number | null>(null);
 
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handlePartChange = (id: number, field: keyof Omit<SeancePart, 'id' | 'type'>, value: string) => {
-    setSeanceParts(seanceParts.map(p => p.id === id ? { ...p, [field]: value } : p));
+    updatePart(id, { [field]: value });
   };
   
   const handleSchemaChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -44,7 +54,7 @@ export default function FicheDeSeancePage() {
     const file = e.target.files[0];
     const reader = new FileReader();
     reader.onloadend = () => {
-      handlePartChange(activeSchemaUpload, 'schema', reader.result as string);
+      updatePart(activeSchemaUpload, { schema: reader.result as string });
       setActiveSchemaUpload(null);
     };
     reader.readAsDataURL(file);
@@ -57,52 +67,67 @@ export default function FicheDeSeancePage() {
   };
 
   const removeSchema = (partId: number) => {
-    handlePartChange(partId, 'schema', '');
+    updatePart(partId, { schema: '' });
   };
 
-
-  const handleAddPart = (type: SeancePart['type']) => {
-    const newPart: SeancePart = {
-      id: Date.now(),
-      type: type,
-      objectifs: '',
-      contenu: '',
-      dosage: '',
-      observations: '',
-      exercise: '1',
-    };
-    const lastIndex = findLastIndex(seanceParts, (p) => p.type === type);
-    const newParts = [...seanceParts];
-    if (lastIndex !== -1) {
-      newParts.splice(lastIndex + 1, 0, newPart);
-    } else {
-        if (type === 'PARTIE PREPARATOIRE') newParts.unshift(newPart);
-        else if (type === 'PARTIE FINALE') newParts.push(newPart);
-        else { // for PARTIE PRINCIPALE if none exist
-            const prepIndex = findLastIndex(newParts, p => p.type === 'PARTIE PREPARATOIRE');
-            newParts.splice(prepIndex + 1, 0, newPart);
-        }
-    }
-    setSeanceParts(newParts);
-  };
-  
   const handleRemovePart = (id: number) => {
     if (seanceParts.length > 1) {
-      setSeanceParts(seanceParts.filter(p => p.id !== id));
+      removePart(id);
     } else {
-      alert("Vous ne pouvez pas supprimer la dernière partie de la séance.");
+      toast({ variant: 'destructive', title: "Action impossible", description: "Vous ne pouvez pas supprimer la dernière partie de la séance." });
     }
   };
 
-  const findLastIndex = <T,>(array: T[], predicate: (value: T, index: number, obj: T[]) => unknown): number => {
-    let l = array.length;
-    while (l--) {
-      if (predicate(array[l], l, array)) return l;
+  const handleExport = () => {
+    if (seanceParts.length === 1 && Object.values(seanceParts[0]).every(v => v === '' || v === undefined)) {
+      toast({ variant: "destructive", title: "Aucune donnée", description: "La fiche de séance est vide." });
+      return;
     }
-    return -1;
+    const dataStr = JSON.stringify(seanceParts, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `fiche-seance.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Exportation réussie", description: "La fiche de séance a été exportée." });
   };
+  
+  const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-  const handleAction = (action: string) => alert(`Fonctionnalité '${action}' à implémenter.`);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const text = e.target?.result;
+            if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
+            const importedParts = JSON.parse(text);
+            if (!Array.isArray(importedParts)) throw new Error("Le fichier JSON doit contenir un tableau.");
+            setSeanceParts(importedParts);
+            toast({ title: "Importation réussie", description: "La fiche de séance a été importée."});
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
+        } finally {
+            if(event.target) event.target.value = '';
+        }
+    };
+    reader.readAsText(file);
+  };
+  
+  const handleReset = () => {
+    useSeanceStore.getState().reset();
+    toast({ title: "Réinitialisation", description: "La fiche de séance a été réinitialisée." });
+  };
+  
+  if (!isClient || !__hydrated) {
+      return (
+          <div className="flex justify-center items-center h-full">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+      );
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -119,12 +144,27 @@ export default function FicheDeSeancePage() {
       </div>
 
       <div className="flex flex-wrap gap-2 no-print">
-        <Button onClick={() => handleAction('Modifier')}><Edit className="mr-2 h-4 w-4" /> Modifier</Button>
-        <Button variant="destructive" onClick={() => handleAction('Supprimer')}><Trash2 className="mr-2 h-4 w-4" /> Supprimer la fiche</Button>
-        <Button variant="destructive" onClick={() => handleAction('Réinitialiser')}><RotateCw className="mr-2 h-4 w-4" /> Réinitialiser</Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive"><RotateCw className="mr-2 h-4 w-4" /> Réinitialiser</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Cette action est irréversible et effacera toutes les données de la fiche de séance actuelle.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Imprimer</Button>
-        <Button onClick={() => handleAction('Exporter')}><Download className="mr-2 h-4 w-4" /> Exporter</Button>
-        <Button onClick={() => handleAction('Importer')}><Upload className="mr-2 h-4 w-4" /> Importer</Button>
+        <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" /> Exporter</Button>
+        <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
+        <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
       </div>
 
       <Card className="printable-card">
@@ -157,7 +197,7 @@ export default function FicheDeSeancePage() {
                             {part.type}
                           </TableCell>
                           <TableCell className="text-right no-print">
-                            <Button size="sm" onClick={() => handleAddPart(part.type)}>
+                            <Button size="sm" onClick={() => addPart(part.type)}>
                               <PlusCircle className="mr-2 h-4 w-4"/> Ajouter
                             </Button>
                           </TableCell>
@@ -167,7 +207,7 @@ export default function FicheDeSeancePage() {
                         <TableCell className="font-medium align-top pt-4">
                             <div className="flex items-center gap-2">
                                 <Label htmlFor={`exercise-${part.id}`}>Exercice</Label>
-                                <Select defaultValue={part.exercise} onValueChange={(v) => handlePartChange(part.id, 'exercise', v)}>
+                                <Select value={part.exercise} onValueChange={(v) => handlePartChange(part.id, 'exercise', v)}>
                                   <SelectTrigger id={`exercise-${part.id}`} className="w-[80px]">
                                     <SelectValue/>
                                   </SelectTrigger>
@@ -177,10 +217,10 @@ export default function FicheDeSeancePage() {
                                 </Select>
                             </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onBlur={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onBlur={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
                         <TableCell>
-                           <Textarea placeholder="Dosage..." className="w-full" value={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
+                           <Textarea placeholder="Dosage..." className="w-full" value={part.dosage} onBlur={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
                         </TableCell>
                         <TableCell className="p-2 align-top" style={{width: '300px'}}>
                            <div className="w-full h-[300px] border rounded-md flex items-center justify-center bg-muted/30 p-2 relative">
@@ -204,7 +244,7 @@ export default function FicheDeSeancePage() {
                                 )}
                            </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} value={part.observations} onChange={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} value={part.observations} onBlur={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
