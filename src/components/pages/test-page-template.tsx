@@ -522,8 +522,8 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
               <Table className="min-w-max">
                 <colgroup>
                   <col className="w-[40px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-[120px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[100px]" />
                   <col className="w-[80px]" />
                   <col className="w-[120px]" />
                   <col className="w-[80px]" />
