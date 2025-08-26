@@ -27,9 +27,9 @@ const exerciseNumbers = Array.from({ length: 10 }, (_, i) => (i + 1).toString())
 
 export default function FicheDeSeancePage() {
   const [seanceParts, setSeanceParts] = useState<SeancePart[]>([
-    { id: 1, type: 'PARTIE PREPARATOIRE', objectifs: '', contenu: '', dosage: '', observations: '' },
+    { id: 1, type: 'PARTIE PREPARATOIRE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
     { id: 2, type: 'PARTIE PRINCIPALE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
-    { id: 3, type: 'PARTIE FINALE', objectifs: '', contenu: '', dosage: '', observations: '' },
+    { id: 3, type: 'PARTIE FINALE', exercise: '1', objectifs: '', contenu: '', dosage: '', observations: '' },
   ]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeSchemaUpload, setActiveSchemaUpload] = useState<number | null>(null);
@@ -69,7 +69,7 @@ export default function FicheDeSeancePage() {
       contenu: '',
       dosage: '',
       observations: '',
-      ...(type === 'PARTIE PRINCIPALE' && { exercise: '1' }),
+      exercise: '1',
     };
     const lastIndex = findLastIndex(seanceParts, (p) => p.type === type);
     const newParts = [...seanceParts];
@@ -165,7 +165,6 @@ export default function FicheDeSeancePage() {
                       )}
                       <TableRow>
                         <TableCell className="font-medium align-top pt-4">
-                           {part.type === 'PARTIE PRINCIPALE' && (
                             <div className="flex items-center gap-2">
                                 <Label htmlFor={`exercise-${part.id}`}>Exercice</Label>
                                 <Select defaultValue={part.exercise} onValueChange={(v) => handlePartChange(part.id, 'exercise', v)}>
@@ -177,7 +176,6 @@ export default function FicheDeSeancePage() {
                                   </SelectContent>
                                 </Select>
                             </div>
-                          )}
                         </TableCell>
                         <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
                         <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
