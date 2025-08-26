@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ThemeProvider } from '@/components/layout/theme-provider';
 import { ThemeSwitcher } from '@/components/layout/theme-switcher';
+import Image from 'next/image';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const sourceCodePro = Source_Code_Pro({ subsets: ['latin'], variable: '--font-mono' });
@@ -37,7 +38,7 @@ export default function RootLayout({
               <SidebarHeader>
                 <div className="flex items-center gap-2 p-2">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Bot className="h-6 w-6" />
+                    <Image src="/logo.png" width={24} height={24} alt="CoachTools Logo" />
                   </div>
                   <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                     <h2 className="font-semibold text-lg">CoachTools</h2>
