@@ -468,15 +468,15 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
             <div className="overflow-x-auto border rounded-md">
               <Table className="min-w-max">
                 <colgroup>
-                  <col className="w-[40px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[150px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[60px]" />
+                  <col className="w-[5%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[5%]" />
                 </colgroup>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -546,16 +546,16 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
                         />
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test1 as string} onChange={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test1 as string} onBlur={(e) => handleInputChange(row.id, 'test1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date1} onChange={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date1} onBlur={(e) => handleInputChange(row.id, 'date1', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
-                        <Input type="number" placeholder="Note" defaultValue={row.test2 as string} onChange={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="number" placeholder="Note" defaultValue={row.test2 as string} onBlur={(e) => handleInputChange(row.id, 'test2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                        <TableCell className="p-1">
-                        <Input type="date" defaultValue={row.date2} onChange={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
+                        <Input type="date" defaultValue={row.date2} onBlur={(e) => handleInputChange(row.id, 'date2', e.target.value)} className="h-9 bg-background/80 text-sm"/>
                       </TableCell>
                       <TableCell className="p-1">
                         <Input readOnly value={row.moyenne} className="font-bold border-transparent bg-transparent shadow-none text-center h-9 text-sm" placeholder="-" />
@@ -709,3 +709,5 @@ export function TestPageTemplate({ pageTitle, pageCategory, tests }: TestPageTem
     </>
   );
 }
+
+    
