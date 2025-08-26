@@ -101,11 +101,11 @@ export default function FicheDeSeancePage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[200px]">Parties de la séance</TableHead>
-                  <TableHead className="w-[300px]">Objectifs</TableHead>
-                  <TableHead className="w-[300px]">Contenu</TableHead>
+                  <TableHead className="w-[350px]">Objectifs</TableHead>
+                  <TableHead className="w-[350px]">Contenu</TableHead>
                   <TableHead>Dosage</TableHead>
                   <TableHead>Schéma</TableHead>
-                  <TableHead className="w-[300px]">Observations</TableHead>
+                  <TableHead className="w-[350px]">Observations</TableHead>
                   <TableHead className="no-print">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -142,8 +142,8 @@ export default function FicheDeSeancePage() {
                             </div>
                           )}
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." className="h-48 w-full" /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." className="h-48 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." className="h-40 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." className="h-40 w-full" /></TableCell>
                         <TableCell>
                            <div className="flex items-center gap-2">
                                 <Input type="text" placeholder="de..." className="w-16"/>
@@ -157,7 +157,7 @@ export default function FicheDeSeancePage() {
                             Ajouter Schéma
                           </Button>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." className="h-48 w-full" /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." className="h-40 w-full" /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
