@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown, PlusCircle, Download, Upload } from "lucide-react"
+import { ChevronDown, RotateCw, Trash2, Loader2, BarChart, ArrowUpDown, PlusCircle, Download, Upload, AlertDialogTrigger } from "lucide-react"
 import { usePlayerStore } from '@/store/joueur-store';
 import { useEvaluationStore, TestData, TestCategory, EvaluationStateData } from '@/store/evaluation-store';
 import { useToast } from '@/hooks/use-toast';
@@ -25,7 +25,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 
