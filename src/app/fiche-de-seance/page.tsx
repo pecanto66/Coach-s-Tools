@@ -80,7 +80,6 @@ export default function FicheDeSeancePage() {
             const ctx = canvas.getContext('2d');
             ctx?.drawImage(img, 0, 0, width, height);
 
-            // Use webp for better compression if available, otherwise jpeg
             const dataUrl = canvas.toDataURL('image/webp', 0.8);
             
             try {
@@ -269,8 +268,8 @@ export default function FicheDeSeancePage() {
                                 </Select>
                             </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} defaultValue={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} defaultValue={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px'}} className="w-[300px]" defaultValue={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px'}} className="w-[300px]" defaultValue={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
                         <TableCell>
                            <Textarea placeholder="Dosage..." className="w-full" defaultValue={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
                         </TableCell>
@@ -296,7 +295,7 @@ export default function FicheDeSeancePage() {
                                 )}
                            </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} defaultValue={part.observations} onChange={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px'}} className="w-[300px]" defaultValue={part.observations} onChange={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
@@ -314,3 +313,5 @@ export default function FicheDeSeancePage() {
     </div>
   );
 }
+
+    
