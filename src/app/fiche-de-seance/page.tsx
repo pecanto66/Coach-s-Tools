@@ -101,11 +101,11 @@ export default function FicheDeSeancePage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[200px]">Parties de la séance</TableHead>
-                  <TableHead className="w-[500px]">Objectifs</TableHead>
+                  <TableHead className="w-[600px]">Objectifs</TableHead>
                   <TableHead className="w-[600px]">Contenu</TableHead>
                   <TableHead>Dosage</TableHead>
                   <TableHead>Schéma</TableHead>
-                  <TableHead className="w-[500px]">Observations</TableHead>
+                  <TableHead className="w-[600px]">Observations</TableHead>
                   <TableHead className="no-print">Actions</TableHead>
                 </TableRow>
               </TableHeader>
