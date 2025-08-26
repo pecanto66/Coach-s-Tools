@@ -39,6 +39,7 @@ export default function FicheDeSeancePage() {
   } = useSeanceStore();
   const [isClient, setIsClient] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileImportRef = useRef<HTMLInputElement>(null);
   const [activeSchemaUpload, setActiveSchemaUpload] = useState<number | null>(null);
 
   useEffect(() => {
@@ -110,7 +111,7 @@ export default function FicheDeSeancePage() {
         } catch (error) {
             toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
         } finally {
-            if(event.target) event.target.value = '';
+            if(fileImportRef.current) fileImportRef.current.value = '';
         }
     };
     reader.readAsText(file);
@@ -163,8 +164,8 @@ export default function FicheDeSeancePage() {
         </AlertDialog>
         <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Imprimer</Button>
         <Button onClick={handleExport} variant="outline"><Download className="mr-2 h-4 w-4" /> Exporter</Button>
-        <input type="file" ref={fileInputRef} onChange={handleImport} accept=".json" className="hidden" />
-        <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
+        <input type="file" ref={fileImportRef} onChange={handleImport} accept=".json" className="hidden" />
+        <Button onClick={() => fileImportRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" /> Importer</Button>
       </div>
 
       <Card className="printable-card">
@@ -217,10 +218,10 @@ export default function FicheDeSeancePage() {
                                 </Select>
                             </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} value={part.objectifs} onBlur={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
-                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} value={part.contenu} onBlur={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Objectifs..." style={{height: '300px', width: '300px'}} defaultValue={part.objectifs} onChange={(e) => handlePartChange(part.id, 'objectifs', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Contenu..." style={{height: '300px', width: '300px'}} defaultValue={part.contenu} onChange={(e) => handlePartChange(part.id, 'contenu', e.target.value)} /></TableCell>
                         <TableCell>
-                           <Textarea placeholder="Dosage..." className="w-full" value={part.dosage} onBlur={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
+                           <Textarea placeholder="Dosage..." className="w-full" defaultValue={part.dosage} onChange={(e) => handlePartChange(part.id, 'dosage', e.target.value)} />
                         </TableCell>
                         <TableCell className="p-2 align-top" style={{width: '300px'}}>
                            <div className="w-full h-[300px] border rounded-md flex items-center justify-center bg-muted/30 p-2 relative">
@@ -244,7 +245,7 @@ export default function FicheDeSeancePage() {
                                 )}
                            </div>
                         </TableCell>
-                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} value={part.observations} onBlur={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
+                        <TableCell><Textarea placeholder="Observations..." style={{height: '300px', width: '300px'}} defaultValue={part.observations} onChange={(e) => handlePartChange(part.id, 'observations', e.target.value)} /></TableCell>
                         <TableCell className="no-print align-middle">
                           <Button variant="ghost" size="icon" onClick={() => handleRemovePart(part.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
