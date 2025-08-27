@@ -18,7 +18,7 @@ const exerciseSheetSchema = z.object({
     repetitions: z.string().optional(),
     recuperation: z.string().optional(),
     effectif: z.string().optional(),
-    materiel: z.string().optional(),
+    materiel: z.array(z.string()).optional(),
     themes: z.string().optional(),
     objectifs: z.string().optional(),
     partieSeance: z.string().optional(),
@@ -30,7 +30,7 @@ const exerciseSheetSchema = z.object({
 
 export type ExerciseSheetData = z.infer<typeof exerciseSheetSchema>;
 
-const defaultSheetData: Omit<ExerciseSheetData, 'date'> & { date?: Date } = {
+const defaultSheetData: Omit<ExerciseSheetData, 'date' | 'materiel'> & { date?: Date, materiel?: string[] } = {
     id: 'current-sheet',
     exerciseNumber: '',
     exerciseType: '',
@@ -44,7 +44,7 @@ const defaultSheetData: Omit<ExerciseSheetData, 'date'> & { date?: Date } = {
     repetitions: '',
     recuperation: '',
     effectif: '',
-    materiel: '',
+    materiel: [],
     themes: '',
     objectifs: '',
     partieSeance: '',
@@ -58,7 +58,7 @@ type ExerciseSheetState = {
     sheetData: ExerciseSheetData;
     __hydrated: boolean;
     setHydrated: () => void;
-    setSheetData: (data: ExerciseSheetData) => void;
+    setSheetData: (data: Partial<ExerciseSheetData>) => void;
     reset: () => void;
 };
 
@@ -73,13 +73,13 @@ export const useExerciseSheetStore = create<ExerciseSheetState>()(
                     ...state.sheetData,
                     ...data,
                     // Ensure date is a Date object when setting data
-                    date: data.date ? new Date(data.date) : undefined
+                    date: data.date ? new Date(data.date) : state.sheetData.date,
                 }
             })),
-            reset: () => set({ sheetData: { ...defaultSheetData, date: new Date() } }),
+            reset: () => set({ sheetData: { ...defaultSheetData, date: new Date(), materiel: [] } }),
         }),
         {
-            name: 'exercise-sheet-storage-v2', // version bump to avoid hydration errors with date format
+            name: 'exercise-sheet-storage-v3', // version bump for new materiel format
             storage: createJSONStorage(() => localStorage),
             onRehydrateStorage: () => (state) => {
                 if (state) {
@@ -88,6 +88,7 @@ export const useExerciseSheetStore = create<ExerciseSheetState>()(
                     state.setSheetData({
                         ...state.sheetData,
                         date: savedDate ? new Date(savedDate) : new Date(),
+                        materiel: state.sheetData.materiel || []
                     });
                     state.setHydrated();
                 }

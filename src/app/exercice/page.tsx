@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, Library, Printer, RotateCw, ImageOff } from "lucide-react";
+import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, Library, Printer, RotateCw, ImageOff, Check, X, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -31,6 +31,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 
 
 const exerciseSheetSchema = z.object({
@@ -47,7 +49,7 @@ const exerciseSheetSchema = z.object({
     repetitions: z.string().optional(),
     recuperation: z.string().optional(),
     effectif: z.string().optional(),
-    materiel: z.string().optional(),
+    materiel: z.array(z.string()).optional(),
     themes: z.string().optional(),
     objectifs: z.string().optional(),
     partieSeance: z.string().optional(),
@@ -58,6 +60,8 @@ const exerciseSheetSchema = z.object({
 });
 
 type FormData = z.infer<typeof exerciseSheetSchema>;
+
+const materielOptions = ["Cône", "Coupelles", "Cerceaux", "Socle et Jalon", "Echelle de rythme", "Haie", "Ballon", "Mini but"];
 
 export default function FicheExercicePage() {
     const { toast } = useToast();
@@ -74,20 +78,25 @@ export default function FicheExercicePage() {
 
     const form = useForm<FormData>({
         resolver: zodResolver(exerciseSheetSchema),
-        defaultValues: sheetData
+        defaultValues: {
+            ...sheetData,
+            materiel: sheetData.materiel || [],
+        }
     });
     
     useEffect(() => {
         if (__hydrated) {
             const initialData = {
                 ...sheetData,
-                date: sheetData.date ? new Date(sheetData.date) : new Date()
+                date: sheetData.date ? new Date(sheetData.date) : new Date(),
+                materiel: sheetData.materiel || []
             };
             form.reset(initialData);
         }
     }, [__hydrated, sheetData, form]);
 
     const watchedSchema = form.watch('schema');
+    const watchedMateriel = form.watch('materiel') || [];
 
     const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -118,6 +127,7 @@ export default function FicheExercicePage() {
              const serializableData = {
                 ...dataToExport,
                 date: dataToExport.date instanceof Date ? dataToExport.date.toISOString() : dataToExport.date,
+                materiel: dataToExport.materiel || []
             };
             const dataStr = JSON.stringify(serializableData, null, 2);
             const dataBlob = new Blob([dataStr], { type: "application/json" });
@@ -145,7 +155,8 @@ export default function FicheExercicePage() {
                 const importedData = JSON.parse(text);
                  const validatedData = exerciseSheetSchema.parse({
                     ...importedData,
-                    date: importedData.date ? new Date(importedData.date) : undefined
+                    date: importedData.date ? new Date(importedData.date) : undefined,
+                    materiel: importedData.materiel || []
                  });
                 setSheetData(validatedData);
                 toast({ title: "Importation réussie", description: "La fiche d'exercice a été importée." });
@@ -235,7 +246,7 @@ export default function FicheExercicePage() {
                                             <Calendar
                                                 mode="single"
                                                 selected={field.value}
-                                                onSelect={field.onChange}
+                                                onSelect={(date) => field.onChange(date || new Date())}
                                                 initialFocus
                                                 locale={fr}
                                             />
@@ -339,9 +350,61 @@ export default function FicheExercicePage() {
                                     <Input id="effectif" type="number" {...form.register('effectif')} />
                                 </div>
                             </div>
-                           <div className="flex items-center gap-2">
+                           <div className="space-y-2">
                                 <Label htmlFor="materiel" className="whitespace-nowrap">Matériel utilisé</Label>
-                                <Input id="materiel" {...form.register('materiel')} />
+                                <Controller
+                                    name="materiel"
+                                    control={form.control}
+                                    render={({ field }) => (
+                                        <div className="space-y-2">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-between">
+                                                        <span>{watchedMateriel.length > 0 ? `${watchedMateriel.length} sélectionné(s)`: "Sélectionner le matériel..."}</span>
+                                                        <ChevronDown className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
+                                                    <DropdownMenuLabel>Équipement</DropdownMenuLabel>
+                                                    <DropdownMenuSeparator />
+                                                    {materielOptions.map((option) => (
+                                                        <DropdownMenuCheckboxItem
+                                                            key={option}
+                                                            checked={field.value?.includes(option)}
+                                                            onCheckedChange={(checked) => {
+                                                                const newValue = checked
+                                                                    ? [...(field.value || []), option]
+                                                                    : (field.value || []).filter((v) => v !== option);
+                                                                field.onChange(newValue);
+                                                            }}
+                                                        >
+                                                            {option}
+                                                        </DropdownMenuCheckboxItem>
+                                                    ))}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                            {watchedMateriel.length > 0 && (
+                                                <div className="flex flex-wrap gap-2 pt-2">
+                                                    {watchedMateriel.map((item) => (
+                                                        <Badge key={item} variant="secondary">
+                                                            {item}
+                                                            <button
+                                                                type="button"
+                                                                className="ml-2 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                                                onClick={() => {
+                                                                    const newValue = (field.value || []).filter((v) => v !== item);
+                                                                    field.onChange(newValue);
+                                                                }}
+                                                            >
+                                                                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                                                            </button>
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                />
                             </div>
                         </div>
 
