@@ -108,10 +108,11 @@ export default function FicheExercicePage() {
     
     const onSubmit = (data: FormData) => {
         setIsSubmitting(true);
-        const dataToSave = { ...data, date: data.date ? format(data.date, 'yyyy-MM-dd') : undefined };
         
-        const finalData = { ...sheetData, ...data, date: data.date instanceof Date ? data.date : new Date(data.date || Date.now()) };
+        // Combine the submitted data with any existing data in the store
+        const finalData = { ...sheetData, ...data };
         
+        // Update the store, which will persist to localStorage
         setSheetData(finalData);
 
         toast({ title: "Fiche sauvegardée", description: "Vos modifications ont été enregistrées localement." });
@@ -123,6 +124,7 @@ export default function FicheExercicePage() {
             const dataToExport = useExerciseSheetStore.getState().sheetData;
              const serializableData = {
                 ...dataToExport,
+                // Ensure date is in a string format for JSON
                 date: dataToExport.date instanceof Date ? dataToExport.date.toISOString() : dataToExport.date,
                 materiel: dataToExport.materiel || []
             };
@@ -150,11 +152,14 @@ export default function FicheExercicePage() {
                 const text = e.target?.result;
                 if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
                 const importedData = JSON.parse(text);
+
                  const validatedData = exerciseSheetSchema.parse({
                     ...importedData,
+                    // Ensure date string from JSON is converted to Date object for the form
                     date: importedData.date ? new Date(importedData.date) : undefined,
                     materiel: importedData.materiel || []
                  });
+
                 setSheetData(validatedData);
                 toast({ title: "Importation réussie", description: "La fiche d'exercice a été importée." });
             } catch (error) {
