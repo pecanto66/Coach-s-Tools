@@ -54,6 +54,7 @@ type ExerciseSheetState = {
     __hydrated: boolean;
     setHydrated: () => void;
     setSheetData: (data: ExerciseSheetData) => void;
+    reset: () => void;
 };
 
 export const useExerciseSheetStore = create<ExerciseSheetState>()(
@@ -63,6 +64,7 @@ export const useExerciseSheetStore = create<ExerciseSheetState>()(
             __hydrated: false,
             setHydrated: () => set({ __hydrated: true }),
             setSheetData: (data) => set({ sheetData: data }),
+            reset: () => set({ sheetData: { ...defaultSheetData, date: new Date() } }),
         }),
         {
             name: 'exercise-sheet-storage',

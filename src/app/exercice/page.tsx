@@ -13,13 +13,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, ImageOff } from "lucide-react";
+import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, ImageOff, Printer, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useExerciseSheetStore, ExerciseSheetData } from '@/store/exercice-store';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 
 const exerciseSheetSchema = z.object({
@@ -48,11 +59,12 @@ type FormData = z.infer<typeof exerciseSheetSchema>;
 
 export default function FicheExercicePage() {
     const { toast } = useToast();
-    const { sheetData, setSheetData, __hydrated } = useExerciseSheetStore();
+    const { sheetData, setSheetData, reset, __hydrated } = useExerciseSheetStore();
 
     const [isClient, setIsClient] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const fileImportRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         setIsClient(true);
@@ -65,10 +77,9 @@ export default function FicheExercicePage() {
     
     useEffect(() => {
         if (__hydrated) {
-            // Ensure date is a Date object if it exists
             const initialData = {
                 ...sheetData,
-                date: sheetData.date ? new Date(sheetData.date) : undefined
+                date: sheetData.date ? new Date(sheetData.date) : new Date()
             };
             form.reset(initialData);
         }
@@ -94,6 +105,54 @@ export default function FicheExercicePage() {
         setIsSubmitting(false);
     };
 
+    const handleExport = () => {
+        try {
+            const dataToExport = useExerciseSheetStore.getState().sheetData;
+            const dataStr = JSON.stringify(dataToExport, null, 2);
+            const dataBlob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'fiche-exercice.json';
+            link.click();
+            URL.revokeObjectURL(url);
+            toast({ title: "Exportation réussie", description: "La fiche d'exercice a été exportée." });
+        } catch(error) {
+            toast({ variant: 'destructive', title: "Erreur d'exportation", description: "Impossible d'exporter les données." });
+        }
+    };
+    
+    const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const text = e.target?.result;
+                if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
+                const importedData = JSON.parse(text);
+                const validatedData = exerciseSheetSchema.parse(importedData);
+                setSheetData(validatedData);
+                toast({ title: "Importation réussie", description: "La fiche d'exercice a été importée." });
+            } catch (error) {
+                toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
+            } finally {
+                if(fileImportRef.current) fileImportRef.current.value = '';
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    const handlePrint = () => {
+        window.print();
+    };
+
+    const handleReset = () => {
+        reset();
+        toast({ title: "Réinitialisation", description: "La fiche d'exercice a été effacée." });
+    };
+
     if (!isClient || !__hydrated) {
         return (
             <div className="flex justify-center items-center h-full">
@@ -109,14 +168,38 @@ export default function FicheExercicePage() {
     const chargeOptions = ["Petite", "Moyenne", "Grande"];
 
     return (
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="printable-area">
             <div className="space-y-6">
                 <Card>
-                    <CardHeader className="text-center relative py-4">
-                        <CardTitle className="text-2xl font-bold uppercase tracking-wider">Fiche d'Exercice</CardTitle>
+                    <CardHeader className="relative py-4 no-print">
+                        <div className="flex justify-center items-center relative">
+                             <CardTitle className="text-2xl font-bold uppercase tracking-wider text-center absolute left-1/2 -translate-x-1/2">Fiche d'Exercice</CardTitle>
+                             <div className="flex gap-2 ml-auto">
+                                <Button type="button" variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Exporter</Button>
+                                <input type="file" ref={fileImportRef} onChange={handleImport} accept=".json" className="hidden" />
+                                <Button type="button" variant="outline" onClick={() => fileImportRef.current?.click()}><Upload className="mr-2 h-4 w-4"/>Importer</Button>
+                                <Button type="button" variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4"/>Imprimer</Button>
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button type="button" variant="destructive"><RotateCw className="mr-2 h-4 w-4"/>Réinitialiser</Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Cette action est irréversible et effacera toutes les données de la fiche actuelle.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                      <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                             </div>
+                        </div>
                     </CardHeader>
                     <CardContent className="space-y-4 pt-4">
-                        {/* Row 0 : Header controls moved here */}
                         <div className="flex justify-between items-center gap-4">
                            <div className="flex-1">
                              <Controller
@@ -328,7 +411,7 @@ export default function FicheExercicePage() {
                         </div>
 
                     </CardContent>
-                     <CardFooter className="flex justify-end">
+                     <CardFooter className="flex justify-end no-print">
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                             Sauvegarder la Fiche
@@ -336,6 +419,28 @@ export default function FicheExercicePage() {
                     </CardFooter>
                 </Card>
             </div>
+            <style jsx global>{`
+              @media print {
+                  .no-print {
+                      display: none !important;
+                  }
+                  .printable-area {
+                      margin: 0;
+                      padding: 0;
+                  }
+                  body, form, .card {
+                      background: white !important;
+                      box-shadow: none !important;
+                      border: none !important;
+                  }
+                  /* Try to force background colors on some elements for printing */
+                  .bg-muted, .bg-muted\\/50 {
+                     background-color: #f1f5f9 !important;
+                     -webkit-print-color-adjust: exact;
+                     print-color-adjust: exact;
+                  }
+              }
+            `}</style>
         </form>
     );
 }
