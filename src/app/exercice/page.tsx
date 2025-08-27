@@ -43,6 +43,9 @@ const exerciseSheetSchema = z.object({
     lieu: z.string().optional(),
     creneau: z.string().optional(),
     duree: z.string().optional(),
+    series: z.string().optional(),
+    repetitions: z.string().optional(),
+    recuperation: z.string().optional(),
     effectif: z.string().optional(),
     materiel: z.string().optional(),
     themes: z.string().optional(),
@@ -51,7 +54,6 @@ const exerciseSheetSchema = z.object({
     charge: z.string().optional(),
     contenu: z.string().optional(),
     schema: z.string().optional(),
-    dosage: z.string().optional(),
     observations: z.string().optional(),
 });
 
@@ -314,12 +316,28 @@ export default function FicheExercicePage() {
                         </div>
 
                         {/* Row 2 & 3 */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                           <div className="flex items-center gap-2">
-                                <Label htmlFor="duree" className="whitespace-nowrap">Durée</Label>
-                                <Input id="duree" {...form.register('duree')} />
-                                <Label htmlFor="effectif" className="whitespace-nowrap">Effectif</Label>
-                                <Input id="effectif" type="number" {...form.register('effectif')} />
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <div className="grid grid-cols-5 gap-2 items-center">
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="duree" className="whitespace-nowrap">Durée</Label>
+                                    <Input id="duree" {...form.register('duree')} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="series" className="whitespace-nowrap">Séries</Label>
+                                    <Input id="series" {...form.register('series')} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="repetitions" className="whitespace-nowrap">Reps</Label>
+                                    <Input id="repetitions" {...form.register('repetitions')} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="recuperation" className="whitespace-nowrap">Récup</Label>
+                                    <Input id="recuperation" {...form.register('recuperation')} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Label htmlFor="effectif" className="whitespace-nowrap">Effectif</Label>
+                                    <Input id="effectif" type="number" {...form.register('effectif')} />
+                                </div>
                             </div>
                            <div className="flex items-center gap-2">
                                 <Label htmlFor="materiel" className="whitespace-nowrap">Matériel utilisé</Label>
@@ -378,7 +396,7 @@ export default function FicheExercicePage() {
                         </div>
                         
                         {/* Row 7 & 8 */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                            <div className="space-y-2 lg:col-span-1">
                                 <Label htmlFor="contenu">Contenu</Label>
                                 <Textarea id="contenu" {...form.register('contenu')} rows={12} className="h-full" />
@@ -412,10 +430,6 @@ export default function FicheExercicePage() {
                                     </CardContent>
                                 </Card>
                                 <Input id="schema-upload" type="file" accept="image/*" ref={fileInputRef} onChange={handlePhotoChange} className="hidden" />
-                            </div>
-                            <div className="space-y-2 lg:col-span-1">
-                                <Label htmlFor="dosage">Dosage</Label>
-                                <Textarea id="dosage" {...form.register('dosage')} rows={12} className="h-full" />
                             </div>
                             <div className="space-y-2 lg:col-span-1">
                                 <Label htmlFor="observations">Observation</Label>

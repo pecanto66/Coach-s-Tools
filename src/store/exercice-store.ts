@@ -13,6 +13,9 @@ const exerciseSheetSchema = z.object({
     lieu: z.string().optional(),
     creneau: z.string().optional(),
     duree: z.string().optional(),
+    series: z.string().optional(),
+    repetitions: z.string().optional(),
+    recuperation: z.string().optional(),
     effectif: z.string().optional(),
     materiel: z.string().optional(),
     themes: z.string().optional(),
@@ -21,7 +24,6 @@ const exerciseSheetSchema = z.object({
     charge: z.string().optional(),
     contenu: z.string().optional(),
     schema: z.string().optional(),
-    dosage: z.string().optional(),
     observations: z.string().optional(),
 });
 
@@ -37,6 +39,9 @@ const defaultSheetData: ExerciseSheetData = {
     lieu: '',
     creneau: '',
     duree: '',
+    series: '',
+    repetitions: '',
+    recuperation: '',
     effectif: '',
     materiel: '',
     themes: '',
@@ -45,7 +50,6 @@ const defaultSheetData: ExerciseSheetData = {
     charge: '',
     contenu: '',
     schema: '',
-    dosage: '',
     observations: '',
 };
 
