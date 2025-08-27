@@ -340,7 +340,7 @@ export default function ExercicePage() {
                   </DialogClose>
                   <Button type="submit" disabled={isSubmitting}>
                       {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      {editingExercise ? 'Sauvegarder' : 'Créer l'exercice'}
+                      {editingExercise ? 'Sauvegarder' : 'Créer l\'exercice'}
                   </Button>
               </DialogFooter>
           </form>
