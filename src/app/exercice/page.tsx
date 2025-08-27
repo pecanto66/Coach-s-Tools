@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, Library, Printer, RotateCw } from "lucide-react";
+import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, Library, Printer, RotateCw, ImageOff } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -100,12 +100,9 @@ export default function FicheExercicePage() {
     
     const onSubmit = (data: FormData) => {
         setIsSubmitting(true);
-        // Ensure date is stored correctly
         const dataToSave = { ...data, date: data.date ? format(data.date, 'yyyy-MM-dd') : undefined };
-        const { id, ...restOfDataToSave } = dataToSave;
         
-        // This is a bit of a workaround because the provided store doesn't handle objects well
-        const finalData = { ...sheetData, ...restOfDataToSave, date: data.date };
+        const finalData = { ...sheetData, ...data, date: data.date };
         
         setSheetData(finalData);
 
@@ -212,7 +209,7 @@ export default function FicheExercicePage() {
                             </AlertDialog>
                          </div>
                     </CardHeader>
-                    <CardContent className="space-y-4 pt-4">
+                    <CardContent className="space-y-4 pt-6">
                         <div className="flex justify-between items-center gap-4">
                            <div className="flex-1">
                              <Controller
@@ -395,8 +392,11 @@ export default function FicheExercicePage() {
                                                 <>
                                                     <Image src={watchedSchema} alt="Schéma" layout="fill" objectFit="contain" />
                                                     <div className="absolute top-1 right-1 flex gap-1 no-print">
+                                                        <Button variant="outline" size="icon" className="h-7 w-7" type="button" onClick={() => fileInputRef.current?.click()}>
+                                                            <Edit className="h-4 w-4" />
+                                                        </Button>
                                                         <Button variant="destructive" size="icon" className="h-7 w-7" type="button" onClick={() => form.setValue('schema', '')}>
-                                                            <Trash2 className="h-4 w-4" />
+                                                            <ImageOff className="h-4 w-4" />
                                                         </Button>
                                                     </div>
                                                 </>
@@ -424,7 +424,7 @@ export default function FicheExercicePage() {
                         </div>
 
                     </CardContent>
-                     <CardFooter className="flex justify-end no-print">
+                     <CardFooter className="flex justify-end no-print pt-6">
                         <Button type="submit" disabled={isSubmitting}>
                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                             Sauvegarder la Fiche
@@ -434,28 +434,28 @@ export default function FicheExercicePage() {
             </div>
             <style jsx global>{`
               @media print {
+                  body, .printable-area {
+                    margin: 0;
+                    padding: 0;
+                    background: white !important;
+                  }
                   .no-print {
                       display: none !important;
                   }
-                  .printable-area {
-                      margin: 0;
-                      padding: 0;
-                  }
-                  body, form, .card {
-                      background: white !important;
+                  .card {
                       box-shadow: none !important;
                       border: none !important;
                   }
-                  /* Try to force background colors on some elements for printing */
-                  .bg-muted, .bg-muted\\/50 {
+                  .bg-muted, .bg-muted\\/30 {
                      background-color: #f1f5f9 !important;
                      -webkit-print-color-adjust: exact;
                      print-color-adjust: exact;
+                  }
+                  textarea {
+                    height: auto !important;
                   }
               }
             `}</style>
         </form>
     );
 }
-
-    
