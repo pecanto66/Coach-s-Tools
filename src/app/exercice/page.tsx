@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, ImageOff, Printer, RotateCw } from "lucide-react";
+import { Download, Upload, Save, Trash2, Edit, Loader2, CalendarIcon, ImagePlus, Library, Printer, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -100,7 +100,15 @@ export default function FicheExercicePage() {
     
     const onSubmit = (data: FormData) => {
         setIsSubmitting(true);
-        setSheetData(data);
+        // Ensure date is stored correctly
+        const dataToSave = { ...data, date: data.date ? format(data.date, 'yyyy-MM-dd') : undefined };
+        const { id, ...restOfDataToSave } = dataToSave;
+        
+        // This is a bit of a workaround because the provided store doesn't handle objects well
+        const finalData = { ...sheetData, ...restOfDataToSave, date: data.date };
+        
+        setSheetData(finalData);
+
         toast({ title: "Fiche sauvegardée", description: "Vos modifications ont été enregistrées localement." });
         setIsSubmitting(false);
     };
@@ -108,7 +116,11 @@ export default function FicheExercicePage() {
     const handleExport = () => {
         try {
             const dataToExport = useExerciseSheetStore.getState().sheetData;
-            const dataStr = JSON.stringify(dataToExport, null, 2);
+             const serializableData = {
+                ...dataToExport,
+                date: dataToExport.date instanceof Date ? dataToExport.date.toISOString() : dataToExport.date,
+            };
+            const dataStr = JSON.stringify(serializableData, null, 2);
             const dataBlob = new Blob([dataStr], { type: "application/json" });
             const url = URL.createObjectURL(dataBlob);
             const link = document.createElement('a');
@@ -132,7 +144,10 @@ export default function FicheExercicePage() {
                 const text = e.target?.result;
                 if (typeof text !== 'string') throw new Error("Format de fichier invalide.");
                 const importedData = JSON.parse(text);
-                const validatedData = exerciseSheetSchema.parse(importedData);
+                 const validatedData = exerciseSheetSchema.parse({
+                    ...importedData,
+                    date: importedData.date ? new Date(importedData.date) : undefined
+                 });
                 setSheetData(validatedData);
                 toast({ title: "Importation réussie", description: "La fiche d'exercice a été importée." });
             } catch (error) {
@@ -171,33 +186,31 @@ export default function FicheExercicePage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="printable-area">
             <div className="space-y-6">
                 <Card>
-                    <CardHeader className="relative py-4 no-print">
-                        <div className="flex justify-center items-center relative">
-                             <CardTitle className="text-2xl font-bold uppercase tracking-wider text-center absolute left-1/2 -translate-x-1/2">Fiche d'Exercice</CardTitle>
-                             <div className="flex gap-2 ml-auto">
-                                <Button type="button" variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Exporter</Button>
-                                <input type="file" ref={fileImportRef} onChange={handleImport} accept=".json" className="hidden" />
-                                <Button type="button" variant="outline" onClick={() => fileImportRef.current?.click()}><Upload className="mr-2 h-4 w-4"/>Importer</Button>
-                                <Button type="button" variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4"/>Imprimer</Button>
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button type="button" variant="destructive"><RotateCw className="mr-2 h-4 w-4"/>Réinitialiser</Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        Cette action est irréversible et effacera toutes les données de la fiche actuelle.
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                      <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
-                             </div>
-                        </div>
+                    <CardHeader className="relative py-4 no-print flex-col items-center gap-4">
+                        <CardTitle className="text-2xl font-bold uppercase tracking-wider text-center">Fiche d'Exercice</CardTitle>
+                        <div className="flex flex-wrap justify-center gap-2">
+                            <Button type="button" variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Exporter</Button>
+                            <input type="file" ref={fileImportRef} onChange={handleImport} accept=".json" className="hidden" />
+                            <Button type="button" variant="outline" onClick={() => fileImportRef.current?.click()}><Upload className="mr-2 h-4 w-4"/>Importer</Button>
+                            <Button type="button" variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4"/>Imprimer</Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button type="button" variant="destructive"><RotateCw className="mr-2 h-4 w-4"/>Réinitialiser</Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Cette action est irréversible et effacera toutes les données de la fiche actuelle.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                  <AlertDialogAction onClick={handleReset}>Confirmer</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4 pt-4">
                         <div className="flex justify-between items-center gap-4">
@@ -383,7 +396,7 @@ export default function FicheExercicePage() {
                                                     <Image src={watchedSchema} alt="Schéma" layout="fill" objectFit="contain" />
                                                     <div className="absolute top-1 right-1 flex gap-1 no-print">
                                                         <Button variant="destructive" size="icon" className="h-7 w-7" type="button" onClick={() => form.setValue('schema', '')}>
-                                                            <ImageOff className="h-4 w-4" />
+                                                            <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     </div>
                                                 </>
@@ -444,3 +457,5 @@ export default function FicheExercicePage() {
         </form>
     );
 }
+
+    
