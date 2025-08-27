@@ -39,7 +39,7 @@ const exerciseSheetSchema = z.object({
     id: z.string().optional(),
     exerciseNumber: z.string().optional(),
     exerciseType: z.string().optional(),
-    date: z.date().optional(),
+    date: z.union([z.date(), z.string()]).optional(),
     club: z.string().optional(),
     category: z.string().optional(),
     lieu: z.string().optional(),
@@ -113,7 +113,7 @@ export default function FicheExercicePage() {
         setIsSubmitting(true);
         const dataToSave = { ...data, date: data.date ? format(data.date, 'yyyy-MM-dd') : undefined };
         
-        const finalData = { ...sheetData, ...data, date: data.date };
+        const finalData = { ...sheetData, ...data, date: data.date instanceof Date ? data.date : new Date(data.date || Date.now()) };
         
         setSheetData(finalData);
 
@@ -161,7 +161,10 @@ export default function FicheExercicePage() {
                 setSheetData(validatedData);
                 toast({ title: "Importation réussie", description: "La fiche d'exercice a été importée." });
             } catch (error) {
-                toast({ variant: 'destructive', title: "Erreur d'importation", description: (error as Error).message });
+                const errorMessage = error instanceof z.ZodError 
+                    ? "Le fichier JSON a une structure invalide." 
+                    : (error as Error).message;
+                toast({ variant: 'destructive', title: "Erreur d'importation", description: errorMessage });
             } finally {
                 if(fileImportRef.current) fileImportRef.current.value = '';
             }
@@ -239,13 +242,13 @@ export default function FicheExercicePage() {
                                                 )}
                                             >
                                                 <CalendarIcon className="mr-2 h-4 w-4" />
-                                                {field.value ? format(field.value, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                                {field.value ? format(new Date(field.value), "PPP", { locale: fr }) : <span>Choisir une date</span>}
                                             </Button>
                                         </PopoverTrigger>
                                         <PopoverContent className="w-auto p-0" align="start">
                                             <Calendar
                                                 mode="single"
-                                                selected={field.value}
+                                                selected={field.value ? new Date(field.value) : undefined}
                                                 onSelect={(date) => field.onChange(date || new Date())}
                                                 initialFocus
                                                 locale={fr}
