@@ -1,49 +1,71 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { z } from 'zod';
 
-export type Exercise = {
-    id: string;
-    name: string;
-    category?: string;
-    description?: string;
-    objectives?: string[];
-    schema?: string; // Data URL for the image
+const exerciseSheetSchema = z.object({
+    id: z.string().optional(),
+    exerciseNumber: z.string().optional(),
+    exerciseType: z.string().optional(),
+    date: z.date().optional(),
+    club: z.string().optional(),
+    category: z.string().optional(),
+    lieu: z.string().optional(),
+    creneau: z.string().optional(),
+    duree: z.string().optional(),
+    effectif: z.string().optional(),
+    materiel: z.string().optional(),
+    themes: z.string().optional(),
+    objectifs: z.string().optional(),
+    partieSeance: z.string().optional(),
+    charge: z.string().optional(),
+    contenu: z.string().optional(),
+    schema: z.string().optional(),
+    dosage: z.string().optional(),
+    observations: z.string().optional(),
+});
+
+export type ExerciseSheetData = z.infer<typeof exerciseSheetSchema>;
+
+const defaultSheetData: ExerciseSheetData = {
+    id: 'current-sheet',
+    exerciseNumber: '',
+    exerciseType: '',
+    date: undefined,
+    club: '',
+    category: '',
+    lieu: '',
+    creneau: '',
+    duree: '',
+    effectif: '',
+    materiel: '',
+    themes: '',
+    objectifs: '',
+    partieSeance: '',
+    charge: '',
+    contenu: '',
+    schema: '',
+    dosage: '',
+    observations: '',
 };
 
-type ExerciseState = {
-    exercises: Exercise[];
+type ExerciseSheetState = {
+    sheetData: ExerciseSheetData;
     __hydrated: boolean;
     setHydrated: () => void;
-    setExercises: (exercises: Exercise[]) => void;
-    addExercise: (exercise: Exercise) => void;
-    updateExercise: (id: string, updatedData: Partial<Omit<Exercise, 'id'>>) => void;
-    removeExercise: (id: string) => void;
-    getExerciseById: (id: string) => Exercise | undefined;
+    setSheetData: (data: ExerciseSheetData) => void;
 };
 
-export const useExerciseStore = create<ExerciseState>()(
+export const useExerciseSheetStore = create<ExerciseSheetState>()(
     persist(
-        (set, get) => ({
-            exercises: [],
+        (set) => ({
+            sheetData: defaultSheetData,
             __hydrated: false,
             setHydrated: () => set({ __hydrated: true }),
-            setExercises: (exercises) => set({ exercises }),
-            addExercise: (exercise) => set((state) => ({ exercises: [...state.exercises, exercise] })),
-            updateExercise: (id, updatedData) =>
-                set((state) => ({
-                    exercises: state.exercises.map((exercise) =>
-                        exercise.id === id ? { ...exercise, ...updatedData, id } : exercise
-                    ),
-                })),
-            removeExercise: (id) =>
-                set((state) => ({
-                    exercises: state.exercises.filter((exercise) => exercise.id !== id),
-                })),
-            getExerciseById: (id) => get().exercises.find(exercise => exercise.id === id),
+            setSheetData: (data) => set({ sheetData: data }),
         }),
         {
-            name: 'exercise-library-storage',
+            name: 'exercise-sheet-storage',
             storage: createJSONStorage(() => localStorage),
             onRehydrateStorage: () => (state) => {
                 if (state) state.setHydrated();
