@@ -114,7 +114,11 @@ export default function FicheExercicePage() {
                 <Card>
                     <CardHeader className="text-center relative py-4">
                         <CardTitle className="text-2xl font-bold uppercase tracking-wider">Fiche d'Exercice</CardTitle>
-                        <div className="absolute top-4 left-4">
+                    </CardHeader>
+                    <CardContent className="space-y-4 pt-4">
+                        {/* Row 0 : Header controls moved here */}
+                        <div className="flex justify-between items-center gap-4">
+                           <div className="flex-1">
                              <Controller
                                 control={form.control}
                                 name="date"
@@ -144,45 +148,45 @@ export default function FicheExercicePage() {
                                     </Popover>
                                 )}
                             />
+                           </div>
+                           <div className="flex items-center gap-4">
+                               <div className="flex items-center gap-2">
+                                  <Label htmlFor="exerciseNumber">N° Exercice</Label>
+                                   <Controller
+                                      name="exerciseNumber"
+                                      control={form.control}
+                                      render={({ field }) => (
+                                          <Select onValueChange={field.onChange} value={field.value}>
+                                              <SelectTrigger id="exerciseNumber" className="w-[100px]">
+                                                  <SelectValue placeholder="#" />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                  {exerciseNumbers.map(num => <SelectItem key={num} value={num}>{num}</SelectItem>)}
+                                              </SelectContent>
+                                          </Select>
+                                      )}
+                                  />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                  <Label htmlFor="exerciseType">Exercice</Label>
+                                   <Controller
+                                      name="exerciseType"
+                                      control={form.control}
+                                      render={({ field }) => (
+                                          <Select onValueChange={field.onChange} value={field.value}>
+                                              <SelectTrigger id="exerciseType" className="w-[150px]">
+                                                  <SelectValue placeholder="Type..." />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                  {exerciseTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                                              </SelectContent>
+                                          </Select>
+                                      )}
+                                  />
+                              </div>
+                           </div>
                         </div>
-                        <div className="absolute top-4 right-4 flex items-center gap-4">
-                             <div className="flex items-center gap-2">
-                                <Label htmlFor="exerciseNumber">N° Exercice</Label>
-                                 <Controller
-                                    name="exerciseNumber"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <Select onValueChange={field.onChange} value={field.value}>
-                                            <SelectTrigger id="exerciseNumber" className="w-[100px]">
-                                                <SelectValue placeholder="#" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {exerciseNumbers.map(num => <SelectItem key={num} value={num}>{num}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Label htmlFor="exerciseType">Exercice</Label>
-                                 <Controller
-                                    name="exerciseType"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <Select onValueChange={field.onChange} value={field.value}>
-                                            <SelectTrigger id="exerciseType" className="w-[150px]">
-                                                <SelectValue placeholder="Type..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {exerciseTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4 pt-4">
+
                         {/* Row 1 */}
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div className="flex items-center gap-2">
